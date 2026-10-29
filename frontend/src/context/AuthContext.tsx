@@ -49,21 +49,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // Silently refresh the accessToken cookie or token fallback so API calls work on reload
+            // Silently refresh the crm_accessToken cookie or token fallback so API calls work on reload
       try {
-        const storedRefreshToken = localStorage.getItem('refreshToken');
-        const refreshRes = await api.post('/auth/refresh', { refreshToken: storedRefreshToken });
-        if (refreshRes.data?.accessToken) {
-          localStorage.setItem('token', refreshRes.data.accessToken);
+        const storedRefreshToken =
+          localStorage.getItem('crm_refreshToken') || localStorage.getItem('refreshToken');
+
+        const refreshRes = await api.post('/auth/refresh', {
+          refreshToken: storedRefreshToken,
+          crm_refreshToken: storedRefreshToken
+        });
+
+        const newAccessToken = refreshRes.data?.crm_accessToken || refreshRes.data?.accessToken;
+        const newRefreshToken = refreshRes.data?.crm_refreshToken || refreshRes.data?.refreshToken;
+
+        if (newAccessToken) {
+          localStorage.setItem('crm_accessToken', newAccessToken);
+          localStorage.setItem('token', newAccessToken);
         }
-        if (refreshRes.data?.refreshToken) {
-          localStorage.setItem('refreshToken', refreshRes.data.refreshToken);
+        if (newRefreshToken) {
+          localStorage.setItem('crm_refreshToken', newRefreshToken);
+          localStorage.setItem('refreshToken', newRefreshToken);
         }
+
         // Token refreshed — restore user from localStorage
         setUser(JSON.parse(savedUser));
       } catch {
         // Refresh token expired or invalid — force logout
         localStorage.removeItem('crm_user');
+        localStorage.removeItem('crm_accessToken');
         localStorage.removeItem('token');
+        localStorage.removeItem('crm_refreshToken');
         localStorage.removeItem('refreshToken');
         setUser(null);
         window.location.href = 'https://www.itsoftlab360.com/login';
@@ -120,10 +135,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 
 
-   const handleLogout = async () => {
+     const handleLogout = async () => {
     setUser(null);
     localStorage.removeItem('crm_user');
+    localStorage.removeItem('crm_accessToken');
     localStorage.removeItem('token');
+    localStorage.removeItem('crm_refreshToken');
     localStorage.removeItem('refreshToken');
     setAuthForm(DEFAULT_AUTH_FORM);
     try {

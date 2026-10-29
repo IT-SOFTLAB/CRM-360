@@ -29,7 +29,7 @@ export const getCurrentOrganizationId = () => {
 // Attach JWT token from localStorage to every request
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('crm_accessToken') || localStorage.getItem('token');
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -103,30 +103,33 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const storedRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
-        const refreshRes = await api.post('/auth/refresh', { refreshToken: storedRefreshToken });
+        const storedRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('crm_refreshToken') || localStorage.getItem('refreshToken')
+            : null;
+        const refreshRes = await api.post('/auth/refresh', { refreshToken: storedRefreshToken,
+          crm_refreshToken: storedRefreshToken });
 
-        if (refreshRes.data?.accessToken) {
-          localStorage.setItem('token', refreshRes.data.accessToken);
+       const newAccessToken = refreshRes.data?.crm_accessToken || refreshRes.data?.accessToken;
+        const newRefreshToken = refreshRes.data?.crm_refreshToken || refreshRes.data?.refreshToken;
+        if (newAccessToken) {
+          localStorage.setItem('crm_accessToken', newAccessToken);
+          localStorage.setItem('token', newAccessToken);
         }
-        if (refreshRes.data?.refreshToken) {
-          localStorage.setItem('refreshToken', refreshRes.data.refreshToken);
+        if (newRefreshToken) {
+          localStorage.setItem('crm_refreshToken', newRefreshToken);
+          localStorage.setItem('refreshToken', newRefreshToken);
         }
-
         processQueue(null);
-
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError);
-
         if (typeof window !== 'undefined') {
           localStorage.removeItem('crm_user');
+          localStorage.removeItem('crm_accessToken');
           localStorage.removeItem('token');
+          localStorage.removeItem('crm_refreshToken');
           localStorage.removeItem('refreshToken');
-
-           window.location.href = 'https://www.itsoftlab360.com/login';
+          window.location.href = 'https://www.itsoftlab360.com/login';
         }
-
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

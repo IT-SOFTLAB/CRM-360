@@ -2,23 +2,44 @@ import api from './api';
 
 export const authService = {
 
-  login: async (credentials: any) => {
+ login: async (credentials: any) => {
     try {
       const res = await api.post('/auth/login', credentials);
       if (res.data?.user) {
         localStorage.setItem('crm_user', JSON.stringify(res.data.user));
       }
-      const token = res.data?.accessToken || res.data?.token;
+      // Check for crm_accessToken or fallback to accessToken/token
+      const token = res.data?.crm_accessToken || res.data?.accessToken || res.data?.token;
       if (token) {
-        localStorage.setItem('token', token);
+        localStorage.setItem('crm_accessToken', token);
+        localStorage.setItem('token', token); // Optional fallback
       }
-      if (res.data?.refreshToken) {
-        localStorage.setItem('refreshToken', res.data.refreshToken);
+      // Check for crm_refreshToken or fallback to refreshToken
+      const refreshToken = res.data?.crm_refreshToken || res.data?.refreshToken;
+      if (refreshToken) {
+        localStorage.setItem('crm_refreshToken', refreshToken);
+        localStorage.setItem('refreshToken', refreshToken); // Optional fallback
       }
       return res.data;
     } catch (err) {
       console.warn('API error during login', err);
       throw err;
+    }
+  },
+  logout: async () => {
+    try {
+      const res = await api.post('/auth/logout', {
+        refreshToken: localStorage.getItem('crm_refreshToken') || localStorage.getItem('refreshToken')
+      });
+      localStorage.removeItem('crm_user');
+      localStorage.removeItem('crm_accessToken');
+      localStorage.removeItem('token');
+      localStorage.removeItem('crm_refreshToken');
+      localStorage.removeItem('refreshToken');
+      return res.data;
+    } catch (err) {
+      console.error('API error during logout', err);
+      return null;
     }
   },
 
@@ -32,18 +53,7 @@ export const authService = {
     }
   },
 
-  logout: async () => {
-    try {
-      const res = await api.post('/auth/logout');
-      localStorage.removeItem('crm_user');
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      return res.data;
-    } catch (err) {
-      console.error('API error during logout', err);
-      return null;
-    }
-  },
+  
 
   changePassword: async (passwordData: any) => {
     try {
