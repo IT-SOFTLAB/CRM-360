@@ -7,7 +7,7 @@ const demoImages = [demo1, demo2, demo3];
 import React, { useState, useEffect } from 'react';
 import { authService } from "../../services/auth.service";
 import { Eye, EyeOff, Fingerprint, ShieldCheck, ScanFace, Mail, Lock, Building2, User, ArrowRight, KeyRound } from 'lucide-react';
-
+import { validatePassword, extractPasswordErrorMessage } from '@/utils/passwordValidator';
 
 
 interface LoginViewProps {
@@ -169,6 +169,14 @@ const handleVerifyOtp = async () => {
 };
 
 const handleResetPassword = async () => {
+  // 1. Check password strength
+  const validation = validatePassword(forgotData.newPassword);
+  if (!validation.isValid) {
+    setError(validation.errors.join('. '));
+    return;
+  }
+
+  // 2. Check matching passwords
   if (forgotData.newPassword !== forgotData.confirmPassword) {
     setError("Passwords do not match");
     return;
@@ -183,20 +191,18 @@ const handleResetPassword = async () => {
       forgotData.newPassword
     );
 
-    addToast("success", res.message);
+    addToast("success", res.message || "Password reset successfully!");
 
     setForgotStep(1);
-
     setForgotData({
       email: "",
       otp: "",
       newPassword: "",
       confirmPassword: "",
     });
-
     setAuthMode("login");
   } catch (err: any) {
-    setError(err.response?.data?.message || "Password reset failed");
+    setError(extractPasswordErrorMessage(err, "Password reset failed"));
   } finally {
     setLoading(false);
   }

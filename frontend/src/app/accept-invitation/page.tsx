@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authService } from '@/services/auth.service';
+import { validatePassword, extractPasswordErrorMessage } from '@/utils/passwordValidator';
 
 function AcceptInvitationContent() {
   const router = useRouter();
@@ -22,7 +23,7 @@ function AcceptInvitationContent() {
     }
   }, [token]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
 
@@ -32,9 +33,11 @@ function AcceptInvitationContent() {
       return;
     }
 
-    if (password.length < 6) {
+    // Validate the 6 backend rules
+    const validation = validatePassword(password);
+    if (!validation.isValid) {
       setStatus('error');
-      setMessage('Password must be at least 6 characters long');
+      setMessage(validation.errors.join('. '));
       return;
     }
 
@@ -49,12 +52,12 @@ function AcceptInvitationContent() {
       }, 3000);
     } catch (err: any) {
       setStatus('error');
-      setMessage(err?.response?.data?.message || 'Failed to activate account. Invitation may have expired.');
+      setMessage(extractPasswordErrorMessage(err, 'Failed to activate account. Invitation may have expired.'));
     } finally {
       setLoading(false);
     }
   };
-
+  
   return (
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 overflow-hidden text-slate-100 p-8">

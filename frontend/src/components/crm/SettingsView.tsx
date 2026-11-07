@@ -4,6 +4,7 @@ import { authService } from '@/services/auth.service';
 import ThemeToggle from '@/components/crm/ThemeToggle';
 import { outlookIntegrationService } from '@/services/outlookIntegration.service';
 import { productService } from '@/services/product.service';
+import { validatePassword, extractPasswordErrorMessage } from '@/utils/passwordValidator';
 interface SettingsViewProps {
   companyBranding: any;
   setCompanyBranding: (branding: any) => void;
@@ -54,16 +55,22 @@ const [productLoading, setProductLoading] = useState(false);
 
 const [editingProduct, setEditingProduct] = useState<any | null>(null);
 
-  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    const handleChangePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (changePasswordForm.newPassword.length < 6) {
-      addToast('error', 'New password must be at least 6 characters long');
+
+    // 1. Validate password rules (min 8 chars, uppercase, lowercase, number, special char, no spaces)
+    const validation = validatePassword(changePasswordForm.newPassword);
+    if (!validation.isValid) {
+      addToast('error', validation.errors[0]); // or validation.errors.join(' • ')
       return;
     }
+
+    // 2. Validate password match
     if (changePasswordForm.newPassword !== changePasswordForm.confirmPassword) {
       addToast('error', 'New passwords do not match');
       return;
     }
+
     setChangePasswordLoading(true);
     try {
       await authService.changePassword({
@@ -75,7 +82,8 @@ const [editingProduct, setEditingProduct] = useState<any | null>(null);
         if (onLogout) await onLogout();
       }, 1500);
     } catch (err: any) {
-      addToast('error', err?.response?.data?.message || 'Failed to change password');
+      const errorMsg = extractPasswordErrorMessage(err, 'Failed to change password');
+      addToast('error', errorMsg);
     } finally {
       setChangePasswordLoading(false);
     }
@@ -156,18 +164,28 @@ const [userToDelete, setUserToDelete] = useState<{
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     const normalizedEmail = inviteForm.email.toLowerCase().trim();
     const duplicate = settingsUsers.find(u => u.email.toLowerCase().trim() === normalizedEmail);
     if (duplicate) {
       setInviteError('User with this email already exists');
       return;
     }
+
     const normalizedName = inviteForm.name.toLowerCase().trim();
     const duplicateName = settingsUsers.find(u => u.name.toLowerCase().trim() === normalizedName);
     if (duplicateName) {
       setInviteError('User with this name already exists');
       return;
     }
+
+    // Validate password rules before submit
+    const validation = validatePassword(inviteForm.password);
+    if (!validation.isValid) {
+      setInviteError(validation.errors.join('. '));
+      return;
+    }
+
     setInviteLoading(true);
     try {
       await authService.inviteUser(inviteForm);
@@ -182,7 +200,7 @@ const [userToDelete, setUserToDelete] = useState<{
       });
       if (onRefreshUsersList) onRefreshUsersList();
     } catch (err: any) {
-      setInviteError(err?.response?.data?.message || 'Failed to create user');
+      setInviteError(extractPasswordErrorMessage(err, 'Failed to create user'));
     } finally {
       setInviteLoading(false);
     }
