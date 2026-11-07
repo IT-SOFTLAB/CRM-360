@@ -57,6 +57,10 @@ export default function SalesTeamView() {
   const [starredOpps, setStarredOpps] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [oppsPage, setOppsPage] = useState(1);
+  const [oppsPageSize, setOppsPageSize] = useState(10);
+  const [leadsPage, setLeadsPage] = useState(1);
+  const [leadsPageSize, setLeadsPageSize] = useState(10);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleTermsAccept = () => {
@@ -757,6 +761,27 @@ export default function SalesTeamView() {
 
   const metrics = selectedTeam ? compileTeamMetrics(selectedTeam) : null;
 
+  useEffect(() => {
+    setOppsPage(1);
+    setLeadsPage(1);
+  }, [selectedTeam?.id, activeTab]);
+
+  const totalOpps = metrics?.oppsList?.length || 0;
+  const totalOppsPages = Math.ceil(totalOpps / oppsPageSize) || 1;
+  const paginatedOpps = useMemo(() => {
+    if (!metrics?.oppsList) return [];
+    const start = (oppsPage - 1) * oppsPageSize;
+    return metrics.oppsList.slice(start, start + oppsPageSize);
+  }, [metrics?.oppsList, oppsPage, oppsPageSize]);
+
+  const totalTeamLeads = metrics?.leadsList?.length || 0;
+  const totalTeamLeadsPages = Math.ceil(totalTeamLeads / leadsPageSize) || 1;
+  const paginatedLeads = useMemo(() => {
+    if (!metrics?.leadsList) return [];
+    const start = (leadsPage - 1) * leadsPageSize;
+    return metrics.leadsList.slice(start, start + leadsPageSize);
+  }, [metrics?.leadsList, leadsPage, leadsPageSize]);
+
   return (
     <div className="max-w-7xl mx-auto px-4 space-y-6 text-txt-primary animate-fade-in">
       {/* Header */}
@@ -1379,13 +1404,13 @@ export default function SalesTeamView() {
                                 <input
                                   type="checkbox"
                                   className="rounded text-primary border-border-crm focus:ring-0 cursor-pointer w-3.5 h-3.5"
-                                  checked={metrics.leadsList.length > 0 && metrics.leadsList.every((l: any) => selectedTeamLeadIds.includes(l.id))}
+                                  checked={paginatedLeads.length > 0 && paginatedLeads.every((l: any) => selectedTeamLeadIds.includes(l.id))}
                                   onChange={() => {
-                                    const areAllSelected = metrics.leadsList.length > 0 && metrics.leadsList.every((l: any) => selectedTeamLeadIds.includes(l.id));
+                                    const areAllSelected = paginatedLeads.length > 0 && paginatedLeads.every((l: any) => selectedTeamLeadIds.includes(l.id));
                                     if (areAllSelected) {
-                                      setSelectedTeamLeadIds(prev => prev.filter(id => !metrics.leadsList.some((l: any) => l.id === id)));
+                                      setSelectedTeamLeadIds(prev => prev.filter(id => !paginatedLeads.some((l: any) => l.id === id)));
                                     } else {
-                                      const idsToAdd = metrics.leadsList.map((l: any) => l.id).filter((id: string) => !selectedTeamLeadIds.includes(id));
+                                      const idsToAdd = paginatedLeads.map((l: any) => l.id).filter((id: string) => !selectedTeamLeadIds.includes(id));
                                       setSelectedTeamLeadIds(prev => [...prev, ...idsToAdd]);
                                     }
                                   }}
@@ -1399,7 +1424,7 @@ export default function SalesTeamView() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border-crm text-txt-primary">
-                            {metrics.leadsList.map((lead: any) => {
+                            {paginatedLeads.map((lead: any) => {
                               return (
                                 <tr key={lead.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                   <td className="py-3 w-10">
@@ -1471,6 +1496,51 @@ export default function SalesTeamView() {
                           </tbody>
                         </table>
                       </div>
+
+                      {/* Leads Pagination Footer */}
+                      {totalTeamLeads > 0 && (
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border-crm text-xs text-txt-secondary select-none">
+                          <div className="flex items-center gap-2">
+                            <span>Rows per page:</span>
+                            <select
+                              value={leadsPageSize}
+                              onChange={(e) => {
+                                setLeadsPageSize(Number(e.target.value));
+                                setLeadsPage(1);
+                              }}
+                              className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
+                            >
+                              <option value={10}>10</option>
+                              <option value={25}>25</option>
+                              <option value={50}>50</option>
+                              <option value={100}>100</option>
+                            </select>
+                            <span>
+                              Showing {(leadsPage - 1) * leadsPageSize + 1} - {Math.min(leadsPage * leadsPageSize, totalTeamLeads)} of {totalTeamLeads} leads
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              disabled={leadsPage <= 1}
+                              onClick={() => setLeadsPage(prev => Math.max(1, prev - 1))}
+                              className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer font-semibold"
+                            >
+                              Previous
+                            </button>
+                            <span className="px-2 font-semibold text-txt-primary">
+                              Page {leadsPage} of {totalTeamLeadsPages}
+                            </span>
+                            <button
+                              disabled={leadsPage >= totalTeamLeadsPages}
+                              onClick={() => setLeadsPage(prev => Math.min(totalTeamLeadsPages, prev + 1))}
+                              className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer font-semibold"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1536,13 +1606,13 @@ export default function SalesTeamView() {
                                 <input
                                   type="checkbox"
                                   className="rounded text-primary border-border-crm focus:ring-0 cursor-pointer w-3.5 h-3.5"
-                                  checked={metrics.oppsList.length > 0 && metrics.oppsList.every((o: any) => selectedTeamOppIds.includes(o.id))}
+                                  checked={paginatedOpps.length > 0 && paginatedOpps.every((o: any) => selectedTeamOppIds.includes(o.id))}
                                   onChange={() => {
-                                    const areAllSelected = metrics.oppsList.length > 0 && metrics.oppsList.every((o: any) => selectedTeamOppIds.includes(o.id));
+                                    const areAllSelected = paginatedOpps.length > 0 && paginatedOpps.every((o: any) => selectedTeamOppIds.includes(o.id));
                                     if (areAllSelected) {
-                                      setSelectedTeamOppIds(prev => prev.filter(id => !metrics.oppsList.some((o: any) => o.id === id)));
+                                      setSelectedTeamOppIds(prev => prev.filter(id => !paginatedOpps.some((o: any) => o.id === id)));
                                     } else {
-                                      const idsToAdd = metrics.oppsList.map((o: any) => o.id).filter((id: string) => !selectedTeamOppIds.includes(id));
+                                      const idsToAdd = paginatedOpps.map((o: any) => o.id).filter((id: string) => !selectedTeamOppIds.includes(id));
                                       setSelectedTeamOppIds(prev => [...prev, ...idsToAdd]);
                                     }
                                   }}
@@ -1556,7 +1626,7 @@ export default function SalesTeamView() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border-crm text-txt-primary">
-                            {metrics.oppsList.map((opp: any) => {
+                            {paginatedOpps.map((opp: any) => {
                               const dbStage = crm.pipelines?.find((p: any) => p.id === opp.stageId);
                               const stageName = dbStage ? dbStage.name : (opp.stage || 'New');
 
@@ -1649,6 +1719,51 @@ export default function SalesTeamView() {
                           </tbody>
                         </table>
                       </div>
+
+                      {/* Opportunities Pagination Footer */}
+                      {totalOpps > 0 && (
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border-crm text-xs text-txt-secondary select-none">
+                          <div className="flex items-center gap-2">
+                            <span>Rows per page:</span>
+                            <select
+                              value={oppsPageSize}
+                              onChange={(e) => {
+                                setOppsPageSize(Number(e.target.value));
+                                setOppsPage(1);
+                              }}
+                              className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
+                            >
+                              <option value={10}>10</option>
+                              <option value={25}>25</option>
+                              <option value={50}>50</option>
+                              <option value={100}>100</option>
+                            </select>
+                            <span>
+                              Showing {(oppsPage - 1) * oppsPageSize + 1} - {Math.min(oppsPage * oppsPageSize, totalOpps)} of {totalOpps} opportunities
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              disabled={oppsPage <= 1}
+                              onClick={() => setOppsPage(prev => Math.max(1, prev - 1))}
+                              className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer font-semibold"
+                            >
+                              Previous
+                            </button>
+                            <span className="px-2 font-semibold text-txt-primary">
+                              Page {oppsPage} of {totalOppsPages}
+                            </span>
+                            <button
+                              disabled={oppsPage >= totalOppsPages}
+                              onClick={() => setOppsPage(prev => Math.min(totalOppsPages, prev + 1))}
+                              className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer font-semibold"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
