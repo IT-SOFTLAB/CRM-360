@@ -81,7 +81,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem('crm_refreshToken');
         localStorage.removeItem('refreshToken');
         setUser(null);
-        window.location.href = 'https://www.itsoftlab360.com/login';
+        // router.push("/login")
+        // window.location.href = 'https://www.itsoftlab360.com/login';
       } finally {
         setAuthReady(true);
       }
@@ -151,7 +152,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (toastCtx) {
       toastCtx.addToast('info', 'Logged out successfully');
     }
-    window.location.href = 'https://www.itsoftlab360.com/login';
+    // router.push("/login")
+    // window.location.href = 'https://www.itsoftlab360.com/login';
   };
   const selectQuickAccount = (email: string) => {
     setAuthForm(prev => ({ ...prev, email, password: 'password' }));

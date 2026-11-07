@@ -22,7 +22,7 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('crm_refreshToken');
       localStorage.removeItem('refreshToken');
-      window.location.href = 'https://www.itsoftlab360.com/login';
+      // window.location.href = 'https://www.itsoftlab360.com/login';
     }
 
     return Promise.reject(error);

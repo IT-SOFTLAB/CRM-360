@@ -95,21 +95,21 @@ exports.login = async (req, res) => {
 
       // Save refresh token
       const isProduction = process.env.NODE_ENV === "production";
-res.cookie("crm_accessToken", accessToken, {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "None" : "Lax",
-  path: "/",
-  maxAge: 15 * 60 * 1000,
-});
+      res.cookie("crm_accessToken", accessToken, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "None" : "Lax",
+        path: "/",
+        maxAge: 15 * 60 * 1000,
+      });
 
-res.cookie("crm_refreshToken", refreshToken, {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "None" : "Lax",
-  path: "/",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
+      res.cookie("crm_refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "None" : "Lax",
+        path: "/",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
 
       return res.json({
         user: {
@@ -190,21 +190,21 @@ res.cookie("crm_refreshToken", refreshToken, {
 
     const isProduction = process.env.NODE_ENV === "production";
 
-  res.cookie("crm_accessToken", accessToken, {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "None" : "Lax",
-  path: "/",
-  maxAge: 15 * 60 * 1000,
-});
+    res.cookie("crm_accessToken", accessToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "None" : "Lax",
+      path: "/",
+      maxAge: 15 * 60 * 1000,
+    });
 
-res.cookie("crm_refreshToken", refreshToken, {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "None" : "Lax",
-  path: "/",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
+    res.cookie("crm_refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "None" : "Lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
 
     const { password: _, ...userWithoutPassword } = user;
 
@@ -229,8 +229,8 @@ res.cookie("crm_refreshToken", refreshToken, {
 exports.refresh = async (req, res) => {
   try {
     let token = req.cookies
-  ? req.cookies.crm_refreshToken
-  : null;
+      ? req.cookies.crm_refreshToken
+      : null;
     if (!token && req.body) {
       token = req.body.refreshToken;
     }
@@ -359,8 +359,8 @@ exports.refresh = async (req, res) => {
 exports.logout = async (req, res) => {
   try {
     let token = req.cookies
-  ? req.cookies.crm_refreshToken
-  : null;
+      ? req.cookies.crm_refreshToken
+      : null;
     if (!token && req.body) {
       token = req.body.refreshToken;
     }

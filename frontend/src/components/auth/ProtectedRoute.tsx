@@ -14,7 +14,8 @@ export default function ProtectedRoute({
 
    useEffect(() => {
     if (authReady && !user) {
-      window.location.href = 'https://www.itsoftlab360.com/login';
+      router.push("/login")
+      // window.location.href = 'https://www.itsoftlab360.com/login';
     }
   }, [authReady, user, router]);
 
