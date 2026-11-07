@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect, useMemo } from "react";
 import {
     X,
@@ -10,6 +12,7 @@ import {
 import { useCRM } from "../../context/CRMContext";
 import { customerService } from "../../services/customer.service";
 import api from "../../services/api";
+import DeleteConfirmModal from './DeleteConfirmModal';
 
 const CustomerView = () => {
     const { customers, user, setCustomers, addToast, settingsUsers = [], loadCRMData } = useCRM();
@@ -19,6 +22,8 @@ const CustomerView = () => {
     const [activeFilter, setActiveFilter] = useState<'all' | 'my' | 'team'>('all');
     const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
     const [showCustomerDrawer, setShowCustomerDrawer] = useState(false);
+    const [customerToDelete, setCustomerToDelete] = useState<any | null>(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     const salespersonsList = useMemo(() => {
         return settingsUsers.filter((u: any) => {
@@ -75,7 +80,7 @@ const CustomerView = () => {
 
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase().trim();
-            list = list.filter(c => 
+            list = list.filter(c =>
                 (c.customerName || '').toLowerCase().includes(query) ||
                 (c.company || '').toLowerCase().includes(query) ||
                 (c.email || '').toLowerCase().includes(query)
@@ -169,11 +174,10 @@ const CustomerView = () => {
                                 <button
                                     key={f.id}
                                     onClick={() => setActiveFilter(f.id as any)}
-                                    className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer shadow-xs ${
-                                        activeFilter === f.id
-                                            ? 'bg-primary text-white border-primary/50'
-                                            : 'bg-card text-txt-secondary border-border-crm hover:bg-slate-100 dark:hover:bg-slate-800'
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer shadow-xs ${activeFilter === f.id
+                                        ? 'bg-primary text-white border-primary/50'
+                                        : 'bg-card text-txt-secondary border-border-crm hover:bg-slate-100 dark:hover:bg-slate-800'
+                                        }`}
                                 >
                                     {f.label}
                                 </button>
@@ -208,223 +212,221 @@ const CustomerView = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border-crm text-sm">
-                            {filteredCustomers.map((customer: any) => (
-                                <tr
-                                    key={customer.id}
-                                    onClick={() => { setSelectedCustomer(customer); setShowCustomerDrawer(true); }}
-                                    className="hover:bg-slate-50 transition cursor-pointer text-txt-primary"
-                                >
-                                    <td className="px-8 py-5">
-                                        <div className="font-bold text-txt-primary">
-                                            {customer.customerName}
-                                        </div>
-                                        <div className="text-xs text-txt-secondary">{customer.email}</div>
-                                    </td>
-                                    <td className="px-8 py-5 font-semibold text-txt-primary">{customer.company}</td>
-                                    <td className="px-8 py-5 font-semibold text-primary">{customer.email}</td>
-                                    <td className="px-8 py-5 text-txt-secondary">{customer.phone}</td>
-                                    <td className="px-8 py-5 font-semibold text-txt-primary">{customer.assignedSalesperson || 'Unassigned'}</td>
-                                    <td className="px-8 py-5">
-                                        <span className="px-2.5 py-1 rounded-md text-xs font-bold border bg-emerald-50 border-emerald-200 text-success whitespace-nowrap">
-                                            ₹{customer.dealValue}
-                                        </span>
-                                    </td>
-                                    <td
-                                        className="px-8 py-5 text-right flex justify-end gap-3"
-                                        onClick={(e) => e.stopPropagation()}
+                                {filteredCustomers.map((customer: any) => (
+                                    <tr
+                                        key={customer.id}
+                                        onClick={() => { setSelectedCustomer(customer); setShowCustomerDrawer(true); }}
+                                        className="hover:bg-slate-50 transition cursor-pointer text-txt-primary"
                                     >
-                                        {/* Edit Button */}
-                                        <button
-                                            onClick={() => {
-                                                setSelectedCustomer(customer);
-                                                setShowCustomerDrawer(true);
-                                            }}
-                                            className="text-blue-500 hover:text-blue-700 p-1 transition cursor-pointer"
-                                            title="Edit Client"
-                                        >
-                                            <Pencil className="w-5 h-5" />
-                                        </button>
-
-                                        {/* Delete Button */}
-                                        <button
-
-                                            onClick={async () => {
-
-                                                if (!window.confirm("Delete this client?")) return;
-
-                                                try {
-
-                                                    await customerService.deleteCustomer(customer.id);
-
-                                                    alert("Client deleted");
-
-                                                    window.location.reload();
-
-                                                }
-
-                                                catch (err) {
-
-                                                    console.log(err);
-
-                                                    alert("Delete Failed");
-
-                                                }
-
-                                            }}
-
-                                            className="text-red-500 hover:text-red-700 p-1 transition"
-
-                                        >
-                                            <Trash2 className="w-5 h-5" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {filteredCustomers.length === 0 && (
-                                <tr>
-                                    <td colSpan={7} className="text-center py-12 text-slate-400">
-                                        No clients found matching current filter query.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Sliding Customer Detail Drawer */}
-                {
-                    showCustomerDrawer && selectedCustomer && (
-                        <div className="fixed inset-0 z-50 flex justify-end">
-                            <div onClick={() => setShowCustomerDrawer(false)} className="absolute inset-0 bg-black/30 backdrop-blur-xs"></div>
-                            <div className="relative w-120 max-w-full bg-card h-full shadow-2xl border-l border-border-crm p-6 flex flex-col z-10 text-txt-primary">
-
-                                <div className="flex justify-between items-center pb-4 border-b border-border-crm shrink-0">
-                                    <h3 className="font-bold text-sm tracking-tight text-txt-primary">Customer Detailed Timeline</h3>
-                                    <button onClick={() => setShowCustomerDrawer(false)} className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
-                                        <X className="w-4 h-4 text-slate-400" />
-                                    </button>
-                                </div>
-
-                                <div className="flex-1 overflow-y-auto py-4 space-y-6">
-
-                                    {/* Header profile details */}
-                                    <div className="bg-slate-50 border border-slate-150 rounded-xl p-4 space-y-1">
-                                        <input
-                                            className="w-full border rounded-lg px-3 py-2"
-                                            value={selectedCustomer.customerName}
-                                            onChange={(e) =>
-                                                setSelectedCustomer({
-                                                    ...selectedCustomer,
-                                                    customerName: e.target.value
-                                                })
-                                            }
-                                        />
-                                        <input
-                                            className="w-full border rounded-lg px-3 py-2"
-                                            value={selectedCustomer.company}
-                                            onChange={(e) =>
-                                                setSelectedCustomer({
-                                                    ...selectedCustomer,
-                                                    company: e.target.value
-                                                })
-                                            }
-                                        />
-                                        <div className="flex flex-wrap gap-1 mt-2 px-3">
-                                            <span className="bg-emerald-50 text-success border border-emerald-100 text-[10px] px-2 py-0.5 rounded font-semibold whitespace-nowrap">
-                                                ₹{selectedCustomer.dealValue}
+                                        <td className="px-8 py-5">
+                                            <div className="font-bold text-txt-primary">
+                                                {customer.customerName}
+                                            </div>
+                                            <div className="text-xs text-txt-secondary">{customer.email}</div>
+                                        </td>
+                                        <td className="px-8 py-5 font-semibold text-txt-primary">{customer.company}</td>
+                                        <td className="px-8 py-5 font-semibold text-primary">{customer.email}</td>
+                                        <td className="px-8 py-5 text-txt-secondary">{customer.phone}</td>
+                                        <td className="px-8 py-5 font-semibold text-txt-primary">{customer.assignedSalesperson || 'Unassigned'}</td>
+                                        <td className="px-8 py-5">
+                                            <span className="px-2.5 py-1 rounded-md text-xs font-bold border bg-emerald-50 border-emerald-200 text-success whitespace-nowrap">
+                                                ₹{customer.dealValue}
                                             </span>
-                                        </div>
+                                        </td>
+                                        <td
+                                            className="px-8 py-5 text-right flex justify-end gap-3"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            {/* Edit Button */}
+                                            <button
+                                                onClick={() => {
+                                                    setSelectedCustomer(customer);
+                                                    setShowCustomerDrawer(true);
+                                                }}
+                                                className="text-blue-500 hover:text-blue-700 p-1 transition cursor-pointer"
+                                                title="Edit Client"
+                                            >
+                                                <Pencil className="w-5 h-5" />
+                                            </button>
+
+                                            {/* Delete Button */}
+                                            {/* Delete Button */}
+                                            <button
+                                                onClick={() => setCustomerToDelete(customer)}
+                                                className="text-red-500 hover:text-red-700 p-1 transition cursor-pointer"
+                                                title="Delete Client"
+                                            >
+                                                <Trash2 className="w-5 h-5" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {filteredCustomers.length === 0 && (
+                                    <tr>
+                                        <td colSpan={7} className="text-center py-12 text-slate-400">
+                                            No clients found matching current filter query.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Sliding Customer Detail Drawer */}
+                    {
+                        showCustomerDrawer && selectedCustomer && (
+                            <div className="fixed inset-0 z-50 flex justify-end">
+                                <div onClick={() => setShowCustomerDrawer(false)} className="absolute inset-0 bg-black/30 backdrop-blur-xs"></div>
+                                <div className="relative w-120 max-w-full bg-card h-full shadow-2xl border-l border-border-crm p-6 flex flex-col z-10 text-txt-primary">
+
+                                    <div className="flex justify-between items-center pb-4 border-b border-border-crm shrink-0">
+                                        <h3 className="font-bold text-sm tracking-tight text-txt-primary">Customer Detailed Timeline</h3>
+                                        <button onClick={() => setShowCustomerDrawer(false)} className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
+                                            <X className="w-4 h-4 text-slate-400" />
+                                        </button>
                                     </div>
 
-                                    {/* Contact stats */}
-                                    <div className="grid grid-cols-2 gap-4 text-xs">
-                                        <div>
-                                            <p className="text-slate-400 font-semibold uppercase text-[10px]">Email</p>
+                                    <div className="flex-1 overflow-y-auto py-4 space-y-6">
+
+                                        {/* Header profile details */}
+                                        <div className="bg-slate-50 border border-slate-150 rounded-xl p-4 space-y-1">
                                             <input
                                                 className="w-full border rounded-lg px-3 py-2"
-                                                value={selectedCustomer.email}
+                                                value={selectedCustomer.customerName}
                                                 onChange={(e) =>
                                                     setSelectedCustomer({
                                                         ...selectedCustomer,
-                                                        email: e.target.value
+                                                        customerName: e.target.value
                                                     })
                                                 }
                                             />
-                                        </div>
-                                        <div>
-                                            <p className="text-slate-400 font-semibold uppercase text-[10px]">Phone</p>
                                             <input
                                                 className="w-full border rounded-lg px-3 py-2"
-                                                value={selectedCustomer.phone}
+                                                value={selectedCustomer.company}
                                                 onChange={(e) =>
                                                     setSelectedCustomer({
                                                         ...selectedCustomer,
-                                                        phone: e.target.value
+                                                        company: e.target.value
                                                     })
                                                 }
                                             />
+                                            <div className="flex flex-wrap gap-1 mt-2 px-3">
+                                                <span className="bg-emerald-50 text-success border border-emerald-100 text-[10px] px-2 py-0.5 rounded font-semibold whitespace-nowrap">
+                                                    ₹{selectedCustomer.dealValue}
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Salesperson</p>
-                                            {userRole !== 'USER' ? (
-                                                <select
-                                                    className="w-full border rounded-lg px-3 py-2 text-txt-primary bg-card focus:outline-none text-xs font-semibold"
-                                                    value={selectedCustomer.assignedSalespersonId || ''}
-                                                    onChange={(e) => {
-                                                        const newId = e.target.value;
-                                                        const foundUser = salespersonsList.find((u: any) => u.id === newId);
+
+                                        {/* Contact stats */}
+                                        <div className="grid grid-cols-2 gap-4 text-xs">
+                                            <div>
+                                                <p className="text-slate-400 font-semibold uppercase text-[10px]">Email</p>
+                                                <input
+                                                    className="w-full border rounded-lg px-3 py-2"
+                                                    value={selectedCustomer.email}
+                                                    onChange={(e) =>
                                                         setSelectedCustomer({
                                                             ...selectedCustomer,
-                                                            assignedSalespersonId: newId || null,
-                                                            assignedSalesperson: foundUser ? foundUser.name : 'Unassigned'
-                                                        });
-                                                    }}
-                                                >
-                                                    <option value="">Unassigned</option>
-                                                    {salespersonsList.map((u: any) => (
-                                                        <option key={u.id} value={u.id}>{u.name}</option>
-                                                    ))}
-                                                </select>
-                                            ) : (
-                                                <p className="font-semibold text-txt-primary mt-1 text-xs">{selectedCustomer.assignedSalesperson || 'Unassigned'}</p>
-                                            )}
-                                        </div>
-                                        <div className="border-t border-border-crm pt-4">
-                                            <button
-                                                onClick={async () => {
-                                                    try {
-                                                        await customerService.updateCustomer(selectedCustomer.id, selectedCustomer);
-                                                        setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? selectedCustomer : c));
-                                                        setShowCustomerDrawer(false);
-                                                        addToast('success', 'Client updated successfully');
-                                                        if (loadCRMData) {
-                                                            await loadCRMData();
-                                                        }
-                                                    } catch (err) {
-                                                        console.error(err);
-                                                        addToast('error', 'Failed to update client');
+                                                            email: e.target.value
+                                                        })
                                                     }
-                                                }}
-                                                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl cursor-pointer font-semibold transition"
-                                            >
-                                                Save Changes
-                                            </button>
+                                                />
+                                            </div>
+                                            <div>
+                                                <p className="text-slate-400 font-semibold uppercase text-[10px]">Phone</p>
+                                                <input
+                                                    className="w-full border rounded-lg px-3 py-2"
+                                                    value={selectedCustomer.phone}
+                                                    onChange={(e) =>
+                                                        setSelectedCustomer({
+                                                            ...selectedCustomer,
+                                                            phone: e.target.value
+                                                        })
+                                                    }
+                                                />
+                                            </div>
+                                            <div>
+                                                <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Salesperson</p>
+                                                {userRole !== 'USER' ? (
+                                                    <select
+                                                        className="w-full border rounded-lg px-3 py-2 text-txt-primary bg-card focus:outline-none text-xs font-semibold"
+                                                        value={selectedCustomer.assignedSalespersonId || ''}
+                                                        onChange={(e) => {
+                                                            const newId = e.target.value;
+                                                            const foundUser = salespersonsList.find((u: any) => u.id === newId);
+                                                            setSelectedCustomer({
+                                                                ...selectedCustomer,
+                                                                assignedSalespersonId: newId || null,
+                                                                assignedSalesperson: foundUser ? foundUser.name : 'Unassigned'
+                                                            });
+                                                        }}
+                                                    >
+                                                        <option value="">Unassigned</option>
+                                                        {salespersonsList.map((u: any) => (
+                                                            <option key={u.id} value={u.id}>{u.name}</option>
+                                                        ))}
+                                                    </select>
+                                                ) : (
+                                                    <p className="font-semibold text-txt-primary mt-1 text-xs">{selectedCustomer.assignedSalesperson || 'Unassigned'}</p>
+                                                )}
+                                            </div>
+                                            <div className="border-t border-border-crm pt-4">
+                                                <button
+                                                    onClick={async () => {
+                                                        try {
+                                                            await customerService.updateCustomer(selectedCustomer.id, selectedCustomer);
+                                                            setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? selectedCustomer : c));
+                                                            setShowCustomerDrawer(false);
+                                                            addToast('success', 'Client updated successfully');
+                                                            if (loadCRMData) {
+                                                                await loadCRMData();
+                                                            }
+                                                        } catch (err) {
+                                                            console.error(err);
+                                                            addToast('error', 'Failed to update client');
+                                                        }
+                                                    }}
+                                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl cursor-pointer font-semibold transition"
+                                                >
+                                                    Save Changes
+                                                </button>
+                                            </div>
+                                            <div>
+                                                <p className="text-slate-400 font-semibold uppercase text-[10px]">Opportunity ID</p>
+                                                <p className="font-medium text-txt-primary mt-0.5">{selectedCustomer.opportunityId}</p>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <p className="text-slate-400 font-semibold uppercase text-[10px]">Opportunity ID</p>
-                                            <p className="font-medium text-txt-primary mt-0.5">{selectedCustomer.opportunityId}</p>
-                                        </div>
-                                    </div>
 
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )
-                }
+                        )
+                    }
 
+                </div>
             </div>
+            <DeleteConfirmModal
+                isOpen={!!customerToDelete}
+                onClose={() => setCustomerToDelete(null)}
+                title="Delete client?"
+                itemName={customerToDelete?.name}
+                loading={deleteLoading}
+                onConfirm={async () => {
+                    if (!customerToDelete) return;
+                    setDeleteLoading(true);
+                    try {
+                        await customerService.deleteCustomer(customerToDelete.id);
+                        addToast('success', 'Client deleted successfully');
+                        setCustomerToDelete(null);
+                        window.location.reload();
+                    } catch (err) {
+                        addToast('error', 'Failed to delete client');
+                    } finally {
+                        setDeleteLoading(false);
+                    }
+                }}
+            />
         </div>
-    </div>
     );
 };
 

@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteConfirmModal from './DeleteConfirmModal';
+
 import React, { useState, useEffect } from 'react';
 import { useTasks } from '@/hooks/useTasks';
 import { useCRM } from '@/context/CRMContext';
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 
 export default function TasksView() {
+  const [taskToDeleteId, setTaskToDeleteId] = useState<string | null>(null);
   const crm = useCRM();
   const tasksCtx = useTasks();
 
@@ -67,15 +70,21 @@ export default function TasksView() {
     }
   };
 
-  const handleDeleteTask = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this task?')) return;
+  const handleDeleteTask = (id: string) => {
+    setTaskToDeleteId(id);
+  };
+
+  const confirmDeleteTask = async () => {
+    if (!taskToDeleteId) return;
     try {
-      await api.delete(`/tasks/${id}`);
+      await api.delete(`/tasks/${taskToDeleteId}`);
       crm.addToast('success', 'Task deleted successfully');
       setShowDetailModal(false);
       tasksCtx.loadTasks();
     } catch (err: any) {
       crm.addToast('error', err?.response?.data?.message || 'Failed to delete task');
+    } finally {
+      setTaskToDeleteId(null);
     }
   };
 
@@ -439,6 +448,14 @@ export default function TasksView() {
           </div>
         </div>
       )}
+    
+      <DeleteConfirmModal
+        isOpen={!!taskToDeleteId}
+        onClose={() => setTaskToDeleteId(null)}
+        title="Delete task?"
+        description="This task and all its comments will be permanently removed."
+        onConfirm={confirmDeleteTask}
+      />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCRM } from "@/context/CRMContext";
+
 import axios from "axios";
 import { ChatMessage } from "@/types/ai";
 
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export default function ConfirmationCard({ message }: Props) {
+  const { addToast } = useCRM();
   async function confirmAction() {
     try {
       await axios.post(`${API_BASE}/api/ai/execute`, {
@@ -18,9 +21,9 @@ export default function ConfirmationCard({ message }: Props) {
         payload: message.payload,
       });
 
-      alert("Action completed successfully.");
+      addToast("success", "Action completed successfully.");
     } catch (error) {
-      alert("Failed to execute action.");
+      addToast("error", "Failed to execute action.");
     }
   }
 

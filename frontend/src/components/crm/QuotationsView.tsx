@@ -1,6 +1,10 @@
+"use client";
+
+import DeleteConfirmModal from './DeleteConfirmModal';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2 } from "lucide-react";
 import api from '@/services/api';
+import { useCRM } from '@/context/CRMContext';
 
 interface QuotationsViewProps {
   quotations: any[];
@@ -25,6 +29,8 @@ export default function QuotationsView({
   setShowQuoteModal,
   companyBranding,
 }: QuotationsViewProps) {
+  const crm = useCRM();
+  const [quoteToDelete, setQuoteToDelete] = useState<any | null>(null);
 
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
   const [editingQuote, setEditingQuote] = useState<any>(null);
@@ -385,16 +391,13 @@ export default function QuotationsView({
     try {
       await api.post(`/quotations/${quote.id}/send`);
 
-      alert("Quotation sent successfully!");
+      crm.addToast("success", "Quotation sent successfully!");
 
       onApproveReject(quote.id, "Sent");
     } catch (err: any) {
       console.error(err);
 
-      alert(
-        err?.response?.data?.message ||
-        "Failed to send quotation."
-      );
+      crm.addToast("error", err?.response?.data?.message || "Failed to send quotation.");
     }
   };
 
@@ -405,14 +408,19 @@ export default function QuotationsView({
     }, 300);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this quotation?")) {
-      api.delete(`/quotations/${id}`)
-        .then(() => {
-          alert("Quotation Deleted");
-          window.location.reload();
-        })
-        .catch(err => alert("Failed to delete quotation: " + err.message));
+  const handleDelete = (quote: any) => {
+    setQuoteToDelete(quote);
+  };
+
+  const confirmDeleteQuote = async () => {
+    if (!quoteToDelete) return;
+    try {
+      await api.delete(`/quotations/${quoteToDelete.id}`);
+      crm.addToast('success', 'Quotation deleted successfully');
+      setQuoteToDelete(null);
+      window.location.reload();
+    } catch (err: any) {
+      crm.addToast('error', 'Failed to delete quotation: ' + (err.message || 'Error'));
     }
   };
 
@@ -574,7 +582,7 @@ export default function QuotationsView({
                                 Print
                               </button>
                               <button
-                                onClick={() => handleDelete(quote.id)}
+                                onClick={() => handleDelete(quote)}
                                 className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/50 cursor-pointer transition-colors duration-150"
                               >
                                 Delete
@@ -1482,11 +1490,23 @@ export default function QuotationsView({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="bg-card border border-border-crm rounded-2xl p-5 shadow-xs space-y-2">
                   <label className="block text-slate-400 font-extrabold uppercase text-[9px] tracking-wider">Terms & Conditions</label>
-                  <textarea rows={4} className="crm-input text-xs font-mono" value={quoteForm.termsConditions} onChange={(e) => setQuoteForm({ ...quoteForm, termsConditions: e.target.value })} />
+                  <textarea
+                    rows={5}
+                    className="w-full bg-bg-main dark:bg-slate-900/40 border border-border-crm rounded-xl p-3.5 text-xs text-txt-primary leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition resize-y min-h-[120px]"
+                    placeholder="Enter terms and conditions..."
+                    value={quoteForm.termsConditions}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, termsConditions: e.target.value })}
+                  />
                 </div>
                 <div className="bg-card border border-border-crm rounded-2xl p-5 shadow-xs space-y-2">
                   <label className="block text-slate-400 font-extrabold uppercase text-[9px] tracking-wider">Internal Notes</label>
-                  <textarea rows={4} className="crm-input text-xs" value={quoteForm.internalNotes} onChange={(e) => setQuoteForm({ ...quoteForm, internalNotes: e.target.value })} />
+                  <textarea
+                    rows={5}
+                    className="w-full bg-bg-main dark:bg-slate-900/40 border border-border-crm rounded-xl p-3.5 text-xs text-txt-primary leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition resize-y min-h-[120px]"
+                    placeholder="Enter internal notes..."
+                    value={quoteForm.internalNotes}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, internalNotes: e.target.value })}
+                  />
                 </div>
               </div>
 
@@ -1516,6 +1536,14 @@ export default function QuotationsView({
         </div>
       )}
 
+    
+      <DeleteConfirmModal
+        isOpen={!!quoteToDelete}
+        onClose={() => setQuoteToDelete(null)}
+        title="Delete quotation?"
+        itemName={quoteToDelete?.quotationNumber || quoteToDelete?.customerName}
+        onConfirm={confirmDeleteQuote}
+      />
     </div>
   );
 }

@@ -129,7 +129,7 @@ const organizationId =
       file.name.endsWith('.xls');
 
     if (!isCsv && !isExcel) {
-      alert("Invalid file format. Please upload a .csv, .xlsx or .xls file.");
+      crm.addToast("error", "Invalid file format. Please upload a .csv, .xlsx or .xls file.");
       return;
     }
 
@@ -153,14 +153,12 @@ const organizationId =
         await crm.loadCRMData();
       } else {
         crm.addToast('error', data.message || 'Failed to import CSV leads.');
-        alert(data.message || 'uploading failed the csv file does not match the required fields');
       }
     } catch (error: any) {
       console.error(error);
       const serverMessage = error.response?.data?.message || error.response?.data?.error;
       const errorMessage = serverMessage || 'Error uploading file. Server may be offline.';
       crm.addToast('error', errorMessage);
-      alert(errorMessage);
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {

@@ -1,3 +1,6 @@
+"use client";
+
+import { useCRM } from "../../context/CRMContext";
 import React, { useState, useEffect } from "react";
 import { X, Plus, Trash2, User, MapPin, Calendar, Percent, FileText } from "lucide-react";
 import { quotationService } from "../../services/quotation.service";
@@ -8,6 +11,7 @@ interface Props {
 }
  
 export default function QuotationForm({ opportunity, onClose }: Props) {
+  const { addToast } = useCRM();
   // Dynamic line items state
   const [products, setProducts] = useState<any[]>([]);
 const [loadingProducts, setLoadingProducts] = useState(false);
@@ -235,7 +239,7 @@ const handleProductChange = (index: number, productId: string) => {
   // Save Quotation Draft
   const saveQuotation = async () => {
     if (!form.customerName || !form.companyName) {
-      alert("Customer Name and Company Name are required.");
+      addToast("error", "Customer Name and Company Name are required.");
       return;
     }
  
@@ -291,11 +295,11 @@ if (!savedQuotation) {
   throw new Error("Quotation was not saved");
 }
 
-alert("Quotation Saved Successfully as Draft");
+addToast("success", "Quotation saved successfully as draft");
 onClose();
     } catch (err: any) {
       console.error("Save Quotation Error:", err);
-      alert("Unable to Save Quotation: " + (err.response?.data?.message || err.message));
+      addToast("error", "Unable to Save Quotation: " + (err.response?.data?.message || err.message));
     }
   };
  
@@ -868,8 +872,9 @@ onClose();
             <div className="bg-card border border-border-crm rounded-2xl p-5 shadow-xs space-y-2">
               <label className="block text-slate-400 font-extrabold uppercase text-[9px] tracking-wider">Terms & Conditions</label>
               <textarea
-                rows={4}
-                className="crm-input text-xs leading-relaxed font-mono"
+                rows={5}
+                className="w-full bg-bg-main dark:bg-slate-900/40 border border-border-crm rounded-xl p-3.5 text-xs text-txt-primary leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition resize-y min-h-[120px]"
+                placeholder="Enter terms and conditions..."
                 value={form.termsConditions}
                 onChange={(e) => setForm({ ...form, termsConditions: e.target.value })}
               />
@@ -877,8 +882,8 @@ onClose();
             <div className="bg-card border border-border-crm rounded-2xl p-5 shadow-xs space-y-2">
               <label className="block text-slate-400 font-extrabold uppercase text-[9px] tracking-wider">Notes</label>
               <textarea
-                rows={4}
-                className="crm-input text-xs leading-relaxed"
+                rows={5}
+                className="w-full bg-bg-main dark:bg-slate-900/40 border border-border-crm rounded-xl p-3.5 text-xs text-txt-primary leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition resize-y min-h-[120px]"
                 placeholder="Enter notes..."
                 value={form.internalNotes}
                 onChange={(e) => setForm({ ...form, internalNotes: e.target.value })}

@@ -1,5 +1,8 @@
 "use client";
 
+import AssignConfirmModal from './AssignConfirmModal';
+import DeleteConfirmModal from './DeleteConfirmModal';
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { useCRM } from '@/context/CRMContext';
 import { 
@@ -38,6 +41,13 @@ const formatCompactRevenue = (val: number) => {
 };
 
 export default function SalesTeamView() {
+  const [teamToDeleteId, setTeamToDeleteId] = useState<string | null>(null);
+  const [assignModal, setAssignModal] = useState<{ isOpen: boolean; userId: string; userName: string }>({
+    isOpen: false,
+    userId: '',
+    userName: ''
+  });
+  const [assignLoading, setAssignLoading] = useState(false);
   const crm = useCRM();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -121,7 +131,7 @@ export default function SalesTeamView() {
       file.name.endsWith('.xls');
 
     if (!isCsv && !isExcel) {
-      alert("Invalid file format. Please upload a .csv, .xlsx or .xls file.");
+      crm.addToast("error", "Invalid file format. Please upload a .csv, .xlsx or .xls file.");
       return;
     }
 
@@ -148,23 +158,20 @@ export default function SalesTeamView() {
         }
       } else {
         crm.addToast('error', data.message || 'Failed to import leads.');
-        alert(data.message || 'uploading failed the csv file does not match the required fields');
       }
     } catch (error: any) {
       console.error(error);
       const serverMessage = error.response?.data?.message || error.response?.data?.error;
       const errorMessage = serverMessage || 'Error uploading file. Server may be offline.';
       crm.addToast('error', errorMessage);
-      alert(errorMessage);
     } finally {
       setImporting(false);
       e.target.value = '';
     }
   };
 
-  const handleBulkAssignTeamLeads = async (userId: string) => {
-    if (selectedTeamLeadIds.length === 0 || !selectedTeam) return;
-
+  const handleBulkAssignTeamLeads = (userId: string) => {
+    if (!userId || selectedTeamLeadIds.length === 0) return;
     let userName = 'Unassigned';
     if (selectedTeam.leader?.id === userId) {
       userName = selectedTeam.leader.name;
@@ -172,10 +179,18 @@ export default function SalesTeamView() {
       const memberObj = (selectedTeam.members || []).find((m: any) => m.id === userId);
       if (memberObj) userName = memberObj.name;
     }
+    setAssignModal({ isOpen: true, userId, userName });
+  };
 
-    if (confirm(`Assign ${selectedTeamLeadIds.length} selected leads to ${userName}?`)) {
-      await crm.handleBulkAssignLeads(selectedTeamLeadIds, userId, userName);
+  const confirmBulkAssignTeamLeads = async () => {
+    if (!assignModal.userId) return;
+    setAssignLoading(true);
+    try {
+      await crm.handleBulkAssignLeads(selectedTeamLeadIds, assignModal.userId, assignModal.userName);
       setSelectedTeamLeadIds([]);
+      setAssignModal({ isOpen: false, userId: '', userName: '' });
+    } finally {
+      setAssignLoading(false);
     }
   };
 
@@ -605,19 +620,25 @@ export default function SalesTeamView() {
     }
   };
 
-  const handleDeleteTeam = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation(); // Avoid triggering selectedTeam modal
-    if (!confirm('Are you sure you want to delete this sales team?')) return;
+  const handleDeleteTeam = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setTeamToDeleteId(id);
+  };
+
+  const confirmDeleteTeam = async () => {
+    if (!teamToDeleteId) return;
     try {
-      await api.delete(`/salesteam/${id}`);
+      await api.delete(`/salesteam/${teamToDeleteId}`);
       crm.addToast('success', 'Sales team deleted');
-      if (selectedTeam?.id === id) {
+      if (selectedTeam?.id === teamToDeleteId) {
         setSelectedTeam(null);
         router.push('/salesteam');
       }
       loadTeams();
     } catch (err) {
       crm.addToast('error', 'Failed to delete sales team');
+    } finally {
+      setTeamToDeleteId(null);
     }
   };
 
@@ -2003,6 +2024,25 @@ export default function SalesTeamView() {
           </div>
         </div>
       )}
+    
+      <DeleteConfirmModal
+        isOpen={!!teamToDeleteId}
+        onClose={() => setTeamToDeleteId(null)}
+        title="Delete sales team?"
+        description="All team members will be unassigned from this team."
+        onConfirm={confirmDeleteTeam}
+      />
+    
+      <AssignConfirmModal
+        isOpen={assignModal.isOpen}
+        onClose={() => setAssignModal({ isOpen: false, userId: '', userName: '' })}
+        title="Assign team leads?"
+        itemCount={selectedTeamLeadIds.length}
+        itemName="leads"
+        assigneeName={assignModal.userName}
+        loading={assignLoading}
+        onConfirm={confirmBulkAssignTeamLeads}
+      />
     </div>
   );
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import DeleteConfirmModal from './DeleteConfirmModal';
 import React, { useState, useEffect } from 'react';
 import { Check, X, Trash2, Plus, Pencil, Eye, EyeOff } from 'lucide-react';
 import { authService } from '@/services/auth.service';
@@ -48,6 +51,7 @@ export default function SettingsView({
   const [showInvitePassword, setShowInvitePassword] = useState(false);
 
 const [showClientSecret, setShowClientSecret] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<any | null>(null);
 const [products, setProducts] = useState<any[]>([]);
 const [productName, setProductName] = useState('');
 const [productPrice, setProductPrice] = useState('');
@@ -739,38 +743,15 @@ useEffect(() => {
                 title="Change Status"
               >
                 {product.status === "Active" ? (
-                  <EyeOff className="w-3.5 h-3.5" />
-                ) : (
                   <Eye className="w-3.5 h-3.5" />
+                ) : ( 
+                  <EyeOff className="w-3.5 h-3.5" />
                 )}
               </button>
 
               <button
                 type="button"
-                onClick={async () => {
-                  if (!window.confirm(
-                    `Delete ${product.name}?`
-                  )) {
-                    return;
-                  }
-
-                  try {
-                    await productService.deleteProduct(product.id);
-
-                    addToast(
-                      "success",
-                      "Product deleted successfully"
-                    );
-
-                    await loadProducts();
-                  } catch (error: any) {
-                    addToast(
-                      "error",
-                      error?.response?.data?.message ||
-                        "Failed to delete product"
-                    );
-                  }
-                }}
+                onClick={() => setProductToDelete(product)}
                 className="text-rose-500 hover:text-rose-700 p-1"
                 title="Delete Product"
               >
@@ -1314,7 +1295,26 @@ useEffect(() => {
         </div>
       )}
 
-    {/* DELETE USER CONFIRMATION MODAL */}
+    
+      {/* DELETE PRODUCT CONFIRMATION MODAL */}
+      <DeleteConfirmModal
+        isOpen={!!productToDelete}
+        onClose={() => setProductToDelete(null)}
+        title="Delete product?"
+        itemName={productToDelete?.name}
+        onConfirm={async () => {
+          if (!productToDelete) return;
+          try {
+            await productService.deleteProduct(productToDelete.id);
+            addToast("success", "Product deleted successfully");
+            setProductToDelete(null);
+            await loadProducts();
+          } catch {
+            addToast("error", "Failed to delete product");
+          }
+        }}
+      />
+{/* DELETE USER CONFIRMATION MODAL */}
 {showDeleteModal && userToDelete && (
   <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
     

@@ -1,11 +1,14 @@
 "use client";
 
+import AssignConfirmModal from './AssignConfirmModal';
+
 import React, { useState, useRef } from 'react';
 import { ChevronRight, ChevronDown, Trash2, Plus, X, Briefcase, Calendar, DollarSign, User, Mail, Phone, Tag, Clipboard, Info, CheckCircle2, List, LayoutGrid, Star, Clock, Upload } from 'lucide-react';
 import QuotationForm from "./QuotationForm";
 import { emailService } from '../../services/email.service';
 import { useCRM } from '../../context/CRMContext';
 import { opportunityService } from "../../services/opportunity.service";
+import DeleteConfirmModal from './DeleteConfirmModal';
 
 interface OpportunitiesViewProps {
   opportunities: any[];
@@ -62,7 +65,28 @@ export default function OpportunitiesView({
   const activities = crmCtx.activities || [];
   const theme = crmCtx.theme || 'light';
   const isDark = theme === 'dark';
+ const [oppToDelete, setOppToDelete] = useState<any | null>(null);
+const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+  const [assignModal, setAssignModal] = useState<{ isOpen: boolean; userId: string; userName: string }>({
+    isOpen: false,
+    userId: '',
+    userName: ''
+  });
+  const [assignLoading, setAssignLoading] = useState(false);
 
+  const confirmBulkAssignOpps = async () => {
+    if (!assignModal.userId) return;
+    setAssignLoading(true);
+    try {
+      if (onBulkAssignOpportunities) {
+        await onBulkAssignOpportunities(selectedOppIds, assignModal.userId, assignModal.userName);
+      }
+      setSelectedOppIds([]);
+      setAssignModal({ isOpen: false, userId: '', userName: '' });
+    } finally {
+      setAssignLoading(false);
+    }
+  };
   const getPriorityStars = (priority: any): number => {
     if (typeof priority === 'number') return priority;
     if (!priority) return 0;
@@ -523,25 +547,7 @@ const handleBulkDelete = async () => {
     addToast("error", "No opportunities selected");
     return;
   }
-
-  const confirmed = window.confirm(
-    `Delete ${selectedOppIds.length} selected opportunities?`
-  );
-
-  if (!confirmed) return;
-
-  try {
-    if (onBulkDeleteOpportunities) {
-      await onBulkDeleteOpportunities(selectedOppIds);
-    } else {
-      await opportunityService.bulkDeleteOpportunities(selectedOppIds);
-      addToast("success", "Selected opportunities deleted.");
-    }
-    setSelectedOppIds([]);
-  } catch (err) {
-    console.error(err);
-    addToast("error", "Failed to delete opportunities.");
-  }
+  setShowBulkDeleteModal(true);
 };
 
   const handleOpenEmailModal = (opp: any) => {
@@ -707,16 +713,12 @@ const handleBulkDelete = async () => {
                     <select
                       className="bg-transparent text-txt-primary focus:outline-none text-[11px] font-bold cursor-pointer appearance-none pr-1 outline-none w-full"
                       value=""
-                      onChange={async (e) => {
+                      onChange={(e) => {
                         const newId = e.target.value;
+                        if (!newId) return;
                         const foundUser = settingsUsers.find((u: any) => u.id === newId);
                         const newName = foundUser ? foundUser.name : 'Unassigned';
-                        if (confirm(`Assign ${selectedOppIds.length} opportunities to ${newName}?`)) {
-                          if (onBulkAssignOpportunities) {
-                            await onBulkAssignOpportunities(selectedOppIds, newId, newName);
-                            setSelectedOppIds([]);
-                          }
-                        }
+                        setAssignModal({ isOpen: true, userId: newId, userName: newName });
                       }}
                     >
                       <option value="" disabled>Select salesperson...</option>
@@ -851,9 +853,7 @@ const handleBulkDelete = async () => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (confirm('Are you sure you want to delete this opportunity?')) {
-                              onDeleteOpportunity(opp.id);
-                            }
+                            setOppToDelete(opp);
                           }}
                           className="p-1 text-slate-350 hover:text-rose-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0 opacity-0 group-hover:opacity-100"
                           title="Delete Opportunity"
@@ -1053,11 +1053,7 @@ const handleBulkDelete = async () => {
                             <span>Email</span>
                           </button>
                           <button
-                            onClick={() => {
-                              if (confirm('Are you sure you want to delete this opportunity?')) {
-                                onDeleteOpportunity(opp.id);
-                              }
-                            }}
+                            onClick={() => setOppToDelete(opp)}
                             className="p-1 text-slate-450 hover:text-rose-500 rounded transition cursor-pointer"
                             title="Delete"
                           >
@@ -1701,6 +1697,54 @@ const handleBulkDelete = async () => {
           </div>
         </div>
       )}
+    
+      {/* Single Delete Modal */}
+      <DeleteConfirmModal
+        isOpen={!!oppToDelete}
+        onClose={() => setOppToDelete(null)}
+        title="Delete opportunity?"
+        itemName={oppToDelete?.customerName}
+        onConfirm={() => {
+          if (oppToDelete) {
+            onDeleteOpportunity(oppToDelete.id);
+            setOppToDelete(null);
+          }
+        }}
+      />
+
+      {/* Bulk Delete Modal */}
+      <DeleteConfirmModal
+        isOpen={showBulkDeleteModal}
+        onClose={() => setShowBulkDeleteModal(false)}
+        title="Delete selected opportunities?"
+        itemName={`${selectedOppIds.length} opportunities`}
+        confirmText="Delete All"
+        onConfirm={async () => {
+          setShowBulkDeleteModal(false);
+          try {
+            if (onBulkDeleteOpportunities) {
+              await onBulkDeleteOpportunities(selectedOppIds);
+            } else {
+              await opportunityService.bulkDeleteOpportunities(selectedOppIds);
+              addToast("success", "Selected opportunities deleted.");
+            }
+            setSelectedOppIds([]);
+          } catch {
+            addToast("error", "Failed to delete opportunities");
+          }
+        }}
+      />
+    
+      <AssignConfirmModal
+        isOpen={assignModal.isOpen}
+        onClose={() => setAssignModal({ isOpen: false, userId: '', userName: '' })}
+        title="Assign opportunities?"
+        itemCount={selectedOppIds.length}
+        itemName="opportunities"
+        assigneeName={assignModal.userName}
+        loading={assignLoading}
+        onConfirm={confirmBulkAssignOpps}
+      />
     </div>
   );
 }

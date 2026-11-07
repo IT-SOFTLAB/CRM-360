@@ -1,7 +1,11 @@
+"use client";
+
+import AssignConfirmModal from './AssignConfirmModal';
 import React, { useState, useEffect } from 'react';
 
 import { Trash2, X, Plus, Pencil, User, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import DeleteConfirmModal from './DeleteConfirmModal';
 
 interface LeadsViewProps {
   leads: any[];
@@ -70,19 +74,35 @@ export default function LeadsView({
     }
   };
 
-  const handleBulkAssign = async (userId: string) => {
-    if (!onBulkAssignLeads || selectedLeadIds.length === 0) return;
+  const handleBulkAssign = (userId: string) => {
+    if (!onBulkAssignLeads || selectedLeadIds.length === 0 || !userId) return;
     const foundUser = settingsUsers.find(u => u.id === userId);
     const userName = foundUser ? foundUser.name : 'Unassigned';
+    setAssignModal({ isOpen: true, userId, userName });
+  };
 
-    if (window.confirm(`Assign ${selectedLeadIds.length} selected leads to ${userName}?`)) {
-      await onBulkAssignLeads(selectedLeadIds, userId, userName);
+  const confirmBulkAssign = async () => {
+    if (!onBulkAssignLeads || !assignModal.userId) return;
+    setAssignLoading(true);
+    try {
+      await onBulkAssignLeads(selectedLeadIds, assignModal.userId, assignModal.userName);
       setSelectedLeadIds([]);
+      setAssignModal({ isOpen: false, userId: '', userName: '' });
+    } finally {
+      setAssignLoading(false);
     }
   };
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [showLeadDrawer, setShowLeadDrawer] = useState(false);
   const [convertLeadId, setConvertLeadId] = useState<string | null>(null);
+  const [leadToDelete, setLeadToDelete] = useState<any | null>(null);
+  const [assignModal, setAssignModal] = useState<{ isOpen: boolean; userId: string; userName: string }>({
+    isOpen: false,
+    userId: '',
+    userName: ''
+  });
+  const [assignLoading, setAssignLoading] = useState(false);
+
   const [convertForm, setConvertForm] = useState({
     dealValue: '15000'
   });
@@ -226,434 +246,431 @@ export default function LeadsView({
       <div className="bg-card border border-border-crm rounded-2xl shadow-xs overflow-hidden text-xs">
 
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-bg-main border-b border-black  text-xs font-bold  text-txt-primary uppercase tracking-wider select-none">
-              {isAdmin && (
-                <th className="py-4 px-6 w-10">
-                  <input
-                    type="checkbox"
-                    className="rounded text-primary border-border-crm focus:ring-0 cursor-pointer w-3.5 h-3.5"
-                    checked={filteredLeads.length > 0 && filteredLeads.every(ld => selectedLeadIds.includes(ld.id))}
-                    onChange={handleSelectAllLeadsToggle}
-                  />
-                </th>
-              )}
-              <th className="px-6 py-4 font-bold text-txt-primary">Lead Contact</th>
-              <th className="px-6 py-4 font-bold text-txt-primary">Company</th>
-              <th className="px-6 py-4 font-bold text-txt-primary">Category</th>
-              <th className="px-6 py-4 font-bold text-txt-primary">Service Type</th>
-              <th className="px-6 py-4 font-bold text-txt-primary">Assigned User</th>
-              <th className="px-6 py-4 font-bold text-txt-primary">Created Date</th>
-              <th className="px-6 py-4 font-bold text-txt-primary">Status</th>
-              <th className="px-6 py-4 text-right font-bold text-txt-primary">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border-crm text-xs">
-            {filteredLeads.map(ld => (
-              <tr
-                key={ld.id}
-                onClick={() => { setSelectedLead(ld); setShowLeadDrawer(true); }}
-                className="hover:bg-slate-50 transition cursor-pointer text-txt-primary"
-              >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-bg-main border-b border-black  text-xs font-bold  text-txt-primary uppercase tracking-wider select-none">
                 {isAdmin && (
-                  <td className="px-6 py-4 w-10" onClick={(e) => e.stopPropagation()}>
+                  <th className="py-4 px-6 w-10">
                     <input
                       type="checkbox"
                       className="rounded text-primary border-border-crm focus:ring-0 cursor-pointer w-3.5 h-3.5"
-                      checked={selectedLeadIds.includes(ld.id)}
-                      onChange={() => handleSelectLeadToggle(ld.id)}
+                      checked={filteredLeads.length > 0 && filteredLeads.every(ld => selectedLeadIds.includes(ld.id))}
+                      onChange={handleSelectAllLeadsToggle}
                     />
-                  </td>
+                  </th>
                 )}
-                <td className="px-6 py-4">
-                  <div className="font-semibold text-txt-primary">
-                    {ld.contactName}
-                  </div>
-                  <div className="text-[10px] text-txt-secondary">{ld.email}</div>
-                </td>
-                <td className="px-6 py-4 font-medium">{ld.company}</td>
-
-                <td className="px-6 py-4 font-semibold text-primary">{ld.category}</td>
-                <td className="px-6 py-4 text-txt-secondary">{ld.serviceType}</td>
-                <td className="px-6 py-4 font-medium">{ld.assignedUser || 'Unassigned'}</td>
-                <td className="px-6 py-4 text-txt-secondary">
-                  {(() => {
-                    const dateStr = ld.createdAt || ld.createdDate;
-                    if (!dateStr) return '—';
-                    return new Date(dateStr).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
-                  })()}
-                </td>
-                <td className="px-6 py-4">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                    ld.status === 'New' ? 'bg-blue-50 border-blue-200 text-primary' :
-                    ld.status === 'Won' || ld.status === 'Closed Won' ? 'bg-emerald-50 border-emerald-200 text-success' :
-                    ld.status === 'Lost' || ld.status === 'Closed Lost' ? 'bg-rose-50 border-rose-200 text-rose-600' :
-                    'bg-amber-50 border-amber-200 text-warning'
-                  }`}>
-                    {ld.status}
-                  </span>
-                </td>
-                <td
-                  className="px-6 py-4 text-right flex justify-end gap-2"
-                  onClick={(e) => e.stopPropagation()}
+                <th className="px-6 py-4 font-bold text-txt-primary">Lead Contact</th>
+                <th className="px-6 py-4 font-bold text-txt-primary">Company</th>
+                <th className="px-6 py-4 font-bold text-txt-primary">Category</th>
+                <th className="px-6 py-4 font-bold text-txt-primary">Service Type</th>
+                <th className="px-6 py-4 font-bold text-txt-primary">Assigned User</th>
+                <th className="px-6 py-4 font-bold text-txt-primary">Created Date</th>
+                <th className="px-6 py-4 font-bold text-txt-primary">Status</th>
+                <th className="px-6 py-4 text-right font-bold text-txt-primary">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-crm text-xs">
+              {filteredLeads.map(ld => (
+                <tr
+                  key={ld.id}
+                  onClick={() => { setSelectedLead(ld); setShowLeadDrawer(true); }}
+                  className="hover:bg-slate-50 transition cursor-pointer text-txt-primary"
                 >
-
-                  {/* Edit Button */}
-                  <button
-                    onClick={() => {
-                      setSelectedLead(ld);
-                      setShowLeadDrawer(true);
-                    }}
-                    className="text-blue-500 hover:text-blue-700 p-1 transition cursor-pointer"
-                    title="Edit Lead"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-
-                  {/* Delete Button */}
-                  <button
-                    onClick={() => {
-                      if (!window.confirm("Delete this lead?")) return;
-                      onDeleteLead(ld.id);
-                    }}
-                    className="text-red-500 hover:text-red-700 p-1 transition cursor-pointer"
-                    title="Delete Lead"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-
-                </td>
-
-
-              </tr>
-            ))}
-            {filteredLeads.length === 0 && (
-              <tr>
-                <td colSpan={isAdmin ? 10 : 9} className="text-center py-12 text-slate-400">
-                  No leads found matching current filter query.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination Footer */}
-      {pagination && onPageChange && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3 border-t border-border-crm bg-bg-main text-xs text-txt-secondary select-none">
-          <div className="flex items-center gap-2">
-            <span>Rows per page:</span>
-            <select
-              value={pagination.limit}
-              onChange={(e) => onPageChange(1, Number(e.target.value))}
-              className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
-            >
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-            <span>
-              Showing {pagination.totalCount === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.totalCount)} of {pagination.totalCount} leads
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange(pagination.page - 1, pagination.limit)}
-              className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition cursor-pointer font-semibold"
-            >
-              Previous
-            </button>
-            <span className="px-2 font-semibold text-txt-primary">
-              Page {pagination.page} of {pagination.totalPages || 1}
-            </span>
-            <button
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onPageChange(pagination.page + 1, pagination.limit)}
-              className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition cursor-pointer font-semibold"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Sliding Lead Detail Drawer */}
-      {
-        showLeadDrawer && selectedLead && (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            <div onClick={() => setShowLeadDrawer(false)} className="absolute inset-0 bg-black/30 backdrop-blur-xs"></div>
-            <div className="relative w-120 max-w-full bg-card h-full shadow-2xl border-l border-border-crm p-6 flex flex-col z-10 text-txt-primary">
-
-              <div className="flex justify-between items-center pb-4 border-b border-border-crm shrink-0">
-                <h3 className="font-bold text-sm tracking-tight text-txt-primary">Lead Detailed Timeline</h3>
-                <button onClick={() => setShowLeadDrawer(false)} className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
-                  <X className="w-4 h-4 text-slate-400" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto py-4 space-y-6">
-
-                {/* Header profile details */}
-                <div className="bg-slate-50 border border-slate-150 rounded-xl p-4 space-y-1">
-                  <input
-                    type="text"
-                    placeholder="Contact Name"
-                    value={selectedLead.contactName}
-                    onChange={(e) =>
-                      setSelectedLead({
-                        ...selectedLead,
-                        contactName: e.target.value
-                      })
-                    }
-                    className="w-full border rounded-lg px-3 py-2 font-bold"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Company Name"
-                    value={selectedLead.company || ''}
-                    onChange={(e) =>
-                      setSelectedLead({
-                        ...selectedLead,
-                        company: e.target.value
-                      })
-                    }
-                    className="w-full border rounded-lg px-3 py-2"
-                  />
-                  {selectedLead.category && (
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      <span className="bg-blue-50 text-primary border border-blue-100 text-[10px] px-2 py-0.5 rounded font-semibold">
-                        {selectedLead.category}
-                      </span>
-                    </div>
+                  {isAdmin && (
+                    <td className="px-6 py-4 w-10" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        className="rounded text-primary border-border-crm focus:ring-0 cursor-pointer w-3.5 h-3.5"
+                        checked={selectedLeadIds.includes(ld.id)}
+                        onChange={() => handleSelectLeadToggle(ld.id)}
+                      />
+                    </td>
                   )}
+                  <td className="px-6 py-4">
+                    <div className="font-semibold text-txt-primary">
+                      {ld.contactName}
+                    </div>
+                    <div className="text-[10px] text-txt-secondary">{ld.email}</div>
+                  </td>
+                  <td className="px-6 py-4 font-medium">{ld.company}</td>
+
+                  <td className="px-6 py-4 font-semibold text-primary">{ld.category}</td>
+                  <td className="px-6 py-4 text-txt-secondary">{ld.serviceType}</td>
+                  <td className="px-6 py-4 font-medium">{ld.assignedUser || 'Unassigned'}</td>
+                  <td className="px-6 py-4 text-txt-secondary">
+                    {(() => {
+                      const dateStr = ld.createdAt || ld.createdDate;
+                      if (!dateStr) return '—';
+                      return new Date(dateStr).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+                    })()}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${ld.status === 'New' ? 'bg-blue-50 border-blue-200 text-primary' :
+                      ld.status === 'Won' || ld.status === 'Closed Won' ? 'bg-emerald-50 border-emerald-200 text-success' :
+                        ld.status === 'Lost' || ld.status === 'Closed Lost' ? 'bg-rose-50 border-rose-200 text-rose-600' :
+                          'bg-amber-50 border-amber-200 text-warning'
+                      }`}>
+                      {ld.status}
+                    </span>
+                  </td>
+                  <td
+                    className="px-6 py-4 text-right flex justify-end gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+
+                    {/* Edit Button */}
+                    <button
+                      onClick={() => {
+                        setSelectedLead(ld);
+                        setShowLeadDrawer(true);
+                      }}
+                      className="text-blue-500 hover:text-blue-700 p-1 transition cursor-pointer"
+                      title="Edit Lead"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+
+                    {/* Delete Button */}
+                    {/* Delete Button */}
+                    <button
+                      onClick={() => setLeadToDelete(ld)}
+                      className="text-red-500 hover:text-red-700 p-1 transition cursor-pointer"
+                      title="Delete Lead"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+
+                  </td>
+
+
+                </tr>
+              ))}
+              {filteredLeads.length === 0 && (
+                <tr>
+                  <td colSpan={isAdmin ? 10 : 9} className="text-center py-12 text-slate-400">
+                    No leads found matching current filter query.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination Footer */}
+        {pagination && onPageChange && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3 border-t border-border-crm bg-bg-main text-xs text-txt-secondary select-none">
+            <div className="flex items-center gap-2">
+              <span>Rows per page:</span>
+              <select
+                value={pagination.limit}
+                onChange={(e) => onPageChange(1, Number(e.target.value))}
+                className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+              <span>
+                Showing {pagination.totalCount === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.totalCount)} of {pagination.totalCount} leads
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                disabled={pagination.page <= 1}
+                onClick={() => onPageChange(pagination.page - 1, pagination.limit)}
+                className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition cursor-pointer font-semibold"
+              >
+                Previous
+              </button>
+              <span className="px-2 font-semibold text-txt-primary">
+                Page {pagination.page} of {pagination.totalPages || 1}
+              </span>
+              <button
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={() => onPageChange(pagination.page + 1, pagination.limit)}
+                className="px-3 py-1 rounded-lg border border-border-crm bg-card text-txt-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition cursor-pointer font-semibold"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Sliding Lead Detail Drawer */}
+        {
+          showLeadDrawer && selectedLead && (
+            <div className="fixed inset-0 z-50 flex justify-end">
+              <div onClick={() => setShowLeadDrawer(false)} className="absolute inset-0 bg-black/30 backdrop-blur-xs"></div>
+              <div className="relative w-120 max-w-full bg-card h-full shadow-2xl border-l border-border-crm p-6 flex flex-col z-10 text-txt-primary">
+
+                <div className="flex justify-between items-center pb-4 border-b border-border-crm shrink-0">
+                  <h3 className="font-bold text-sm tracking-tight text-txt-primary">Lead Detailed Timeline</h3>
+                  <button onClick={() => setShowLeadDrawer(false)} className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
+                    <X className="w-4 h-4 text-slate-400" />
+                  </button>
                 </div>
 
-                {/* Contact stats */}
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px]">Email</p>
-                    <input
-                      type="email"
-                      value={selectedLead.email || ''}
-                      onChange={(e) =>
-                        setSelectedLead({
-                          ...selectedLead,
-                          email: e.target.value
-                        })
-                      }
-                      className="w-full border rounded-lg px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px]">Phone</p>
+                <div className="flex-1 overflow-y-auto py-4 space-y-6">
+
+                  {/* Header profile details */}
+                  <div className="bg-slate-50 border border-slate-150 rounded-xl p-4 space-y-1">
                     <input
                       type="text"
-                      value={selectedLead.phone || ''}
+                      placeholder="Contact Name"
+                      value={selectedLead.contactName}
                       onChange={(e) =>
                         setSelectedLead({
                           ...selectedLead,
-                          phone: e.target.value
+                          contactName: e.target.value
                         })
                       }
-                      className="w-full border rounded-lg px-3 py-2"
+                      className="w-full border rounded-lg px-3 py-2 font-bold"
                     />
-                  </div>
-                  <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px]">LinkedIn ID</p>
                     <input
                       type="text"
-                      value={selectedLead.linkedinId || ''}
+                      placeholder="Company Name"
+                      value={selectedLead.company || ''}
                       onChange={(e) =>
                         setSelectedLead({
                           ...selectedLead,
-                          linkedinId: e.target.value
+                          company: e.target.value
                         })
                       }
                       className="w-full border rounded-lg px-3 py-2"
                     />
+                    {selectedLead.category && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        <span className="bg-blue-50 text-primary border border-blue-100 text-[10px] px-2 py-0.5 rounded font-semibold">
+                          {selectedLead.category}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Representative</p>
-                    {isAdmin ? (
-                      <select
-                        className="border border-border-crm rounded-lg px-2.5 py-1 text-xs text-txt-primary bg-card focus:outline-none w-full font-medium"
-                        value={selectedLead.assignedUserId || ''}
-                        onChange={(e) => {
-                          const newId = e.target.value;
-                          const foundUser = settingsUsers.find((u: any) => u.id === newId);
+
+                  {/* Contact stats */}
+                  <div className="grid grid-cols-2 gap-4 text-xs">
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px]">Email</p>
+                      <input
+                        type="email"
+                        value={selectedLead.email || ''}
+                        onChange={(e) =>
                           setSelectedLead({
                             ...selectedLead,
-                            assignedUserId: newId || null,
-                            assignedUser: foundUser ? foundUser.name : 'Unassigned'
-                          });
-                        }}
+                            email: e.target.value
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px]">Phone</p>
+                      <input
+                        type="text"
+                        value={selectedLead.phone || ''}
+                        onChange={(e) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            phone: e.target.value
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px]">LinkedIn ID</p>
+                      <input
+                        type="text"
+                        value={selectedLead.linkedinId || ''}
+                        onChange={(e) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            linkedinId: e.target.value
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Representative</p>
+                      {isAdmin ? (
+                        <select
+                          className="border border-border-crm rounded-lg px-2.5 py-1 text-xs text-txt-primary bg-card focus:outline-none w-full font-medium"
+                          value={selectedLead.assignedUserId || ''}
+                          onChange={(e) => {
+                            const newId = e.target.value;
+                            const foundUser = settingsUsers.find((u: any) => u.id === newId);
+                            setSelectedLead({
+                              ...selectedLead,
+                              assignedUserId: newId || null,
+                              assignedUser: foundUser ? foundUser.name : 'Unassigned'
+                            });
+                          }}
+                        >
+                          <option value="">Unassigned</option>
+                          {salespersonsList.map((u: any) => (
+                            <option key={u.id} value={u.id}>{u.name}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <p className="font-medium text-txt-primary mt-0.5">{selectedLead.assignedUser || 'Unassigned'}</p>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Category</p>
+                      <select
+                        className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
+                        value={selectedLead.category || ''}
+                        onChange={(e) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            category: e.target.value
+                          })
+                        }
                       >
-                        <option value="">Unassigned</option>
-                        {salespersonsList.map((u: any) => (
-                          <option key={u.id} value={u.id}>{u.name}</option>
+                        <option value="">Select Category</option>
+                        {categories.map((c: string) => (
+                          <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
-                    ) : (
-                      <p className="font-medium text-txt-primary mt-0.5">{selectedLead.assignedUser || 'Unassigned'}</p>
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Service Type</p>
+                      <select
+                        className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
+                        value={selectedLead.serviceType || ''}
+                        onChange={(e) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            serviceType: e.target.value
+                          })
+                        }
+                      >
+                        <option value="">Select Service Type</option>
+                        <option value="Service Based">Service Based</option>
+                        <option value="Product Based">Product Based</option>
+                      </select>
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px]">Deal Value (₹)</p>
+                      <input
+                        type="number"
+                        min="0"
+                        value={selectedLead.dealValue ?? 0}
+                        onChange={(e) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            dealValue: Number(e.target.value)
+                          })
+                        }
+                        className="w-full border rounded-lg px-3 py-2 text-txt-primary bg-white dark:bg-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                </div>
+                <div className="border-t border-border-crm pt-4 flex gap-2 shrink-0">
+                  <button
+                    onClick={() => {
+                      onUpdateLead(selectedLead.id, selectedLead);
+                      setShowLeadDrawer(false);
+                    }}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl cursor-pointer font-semibold"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        }
+
+        {/* Convert Lead Modal removed */}
+
+        {/* Create Lead Modal */}
+        {
+          showLeadCreateModal && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+              <div className="bg-card border border-border-crm rounded-2xl shadow-2xl p-6 max-w-md w-full text-txt-primary">
+                <h4 className="font-bold text-sm tracking-tight mb-4 font-extrabold">Create Enterprise Lead CRM Prospect</h4>
+                <form onSubmit={handleLeadSubmit} className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="col-span-2">
+                    <label className="block text-slate-400 font-semibold mb-1">Contact Name</label>
+                    <input
+                      type="text" required
+                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                      value={leadForm.contactName}
+                      onChange={e =>
+                        setLeadForm({
+                          ...leadForm,
+                          contactName: e.target.value
+                        })
+                      }
+                    />
+                    {errors.contactName && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.contactName}
+                      </p>
                     )}
                   </div>
                   <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Category</p>
+                    <label className="block text-slate-400 font-semibold mb-1">Company</label>
+                    <input
+                      type="text"
+                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                      value={leadForm.company}
+                      onChange={e => setLeadForm({ ...leadForm, company: e.target.value })}
+                    />
+                    {errors.company && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.company}
+                      </p>
+                    )}
+                  </div>
+
+
+                  <div>
+                    <label className="block text-slate-400 font-semibold mb-1">Email</label>
+                    <input
+                      type="email"
+                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                      value={leadForm.email}
+                      onChange={e => setLeadForm({ ...leadForm, email: e.target.value })}
+                    />
+                    {errors.email && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.email}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 font-semibold mb-1">Phone</label>
+                    <input
+                      type="text"
+                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                      value={leadForm.phone}
+                      onChange={e => setLeadForm({ ...leadForm, phone: e.target.value })}
+                    />
+                    {errors.phone && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.phone}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 font-semibold mb-1">Category</label>
                     <select
-                      className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
-                      value={selectedLead.category || ''}
-                      onChange={(e) =>
-                        setSelectedLead({
-                          ...selectedLead,
-                          category: e.target.value
-                        })
-                      }
+                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                      value={leadForm.category}
+                      onChange={e => setLeadForm({ ...leadForm, category: e.target.value })}
                     >
                       <option value="">Select Category</option>
-                      {categories.map((c: string) => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
+                      {categories.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
-                  <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Service Type</p>
-                    <select
-                      className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
-                      value={selectedLead.serviceType || ''}
-                      onChange={(e) =>
-                        setSelectedLead({
-                          ...selectedLead,
-                          serviceType: e.target.value
-                        })
-                      }
-                    >
-                      <option value="">Select Service Type</option>
-                      <option value="Service Based">Service Based</option>
-                      <option value="Product Based">Product Based</option>
-                    </select>
-                  </div>
-                  <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px]">Deal Value (₹)</p>
-                    <input
-                      type="number"
-                      min="0"
-                      value={selectedLead.dealValue ?? 0}
-                      onChange={(e) =>
-                        setSelectedLead({
-                          ...selectedLead,
-                          dealValue: Number(e.target.value)
-                        })
-                      }
-                      className="w-full border rounded-lg px-3 py-2 text-txt-primary bg-white dark:bg-slate-800"
-                    />
-                  </div>
-                </div>
-
-              </div>
-              <div className="border-t border-border-crm pt-4 flex gap-2 shrink-0">
-                <button
-                  onClick={() => {
-                    onUpdateLead(selectedLead.id, selectedLead);
-                    setShowLeadDrawer(false);
-                  }}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl cursor-pointer font-semibold"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </div>
-          </div>
-        )
-      }
-
-      {/* Convert Lead Modal removed */}
-
-      {/* Create Lead Modal */}
-      {
-        showLeadCreateModal && (
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <div className="bg-card border border-border-crm rounded-2xl shadow-2xl p-6 max-w-md w-full text-txt-primary">
-              <h4 className="font-bold text-sm tracking-tight mb-4 font-extrabold">Create Enterprise Lead CRM Prospect</h4>
-              <form onSubmit={handleLeadSubmit} className="grid grid-cols-2 gap-3 text-xs">
-                <div className="col-span-2">
-                  <label className="block text-slate-400 font-semibold mb-1">Contact Name</label>
-                  <input
-                    type="text" required
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
-                    value={leadForm.contactName}
-                    onChange={e =>
-                      setLeadForm({
-                        ...leadForm,
-                        contactName: e.target.value
-                      })
-                    }
-                  />
-                  {errors.contactName && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.contactName}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Company</label>
-                  <input
-                    type="text"
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
-                    value={leadForm.company}
-                    onChange={e => setLeadForm({ ...leadForm, company: e.target.value })}
-                  />
-                  {errors.company && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.company}
-                    </p>
-                  )}
-                </div>
-
-
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Email</label>
-                  <input
-                    type="email"
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
-                    value={leadForm.email}
-                    onChange={e => setLeadForm({ ...leadForm, email: e.target.value })}
-                  />
-                  {errors.email && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.email}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Phone</label>
-                  <input
-                    type="text"
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
-                    value={leadForm.phone}
-                    onChange={e => setLeadForm({ ...leadForm, phone: e.target.value })}
-                  />
-                  {errors.phone && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.phone}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Category</label>
-                  <select
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
-                    value={leadForm.category}
-                    onChange={e => setLeadForm({ ...leadForm, category: e.target.value })}
-                  >
-                    <option value="">Select Category</option>
-                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
                   <div>
                     <label className="block text-slate-400 font-semibold mb-1">Service Type</label>
                     <select
@@ -685,40 +702,63 @@ export default function LeadsView({
                       onChange={e => setLeadForm({ ...leadForm, linkedinId: e.target.value })}
                     />
                   </div>
-                <div className="col-span-2">
-                  <label className="block text-slate-400 font-semibold mb-1">
-                    Assigned Sales Executive
-                  </label>
+                  <div className="col-span-2">
+                    <label className="block text-slate-400 font-semibold mb-1">
+                      Assigned Sales Executive
+                    </label>
 
-                  <input
-                    type="text"
-                    value={user?.name || ''}
-                    readOnly
-                    className="w-full border border-border-crm bg-slate-100 rounded-xl px-3 py-2 text-txt-primary"
-                  />
-                </div>
-                <div className="col-span-2 flex gap-2 pt-4">
-                  <button
-                    type="button" onClick={() => setShowLeadCreateModal(false)}
-                    className="flex-1 border border-border-crm hover:bg-slate-50 rounded-xl py-2.5 font-semibold cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2.5 font-semibold shadow cursor-pointer"
-                  >
-                    Save Lead
+                    <input
+                      type="text"
+                      value={user?.name || ''}
+                      readOnly
+                      className="w-full border border-border-crm bg-slate-100 rounded-xl px-3 py-2 text-txt-primary"
+                    />
+                  </div>
+                  <div className="col-span-2 flex gap-2 pt-4">
+                    <button
+                      type="button" onClick={() => setShowLeadCreateModal(false)}
+                      className="flex-1 border border-border-crm hover:bg-slate-50 rounded-xl py-2.5 font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2.5 font-semibold shadow cursor-pointer"
+                    >
+                      Save Lead
 
-                  </button>
-                </div>
-              </form>
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
-          </div>
-        )
-      }
+          )
+        }
 
+      
+      <AssignConfirmModal
+        isOpen={assignModal.isOpen}
+        onClose={() => setAssignModal({ isOpen: false, userId: '', userName: '' })}
+        title="Assign leads?"
+        itemCount={selectedLeadIds.length}
+        itemName="leads"
+        assigneeName={assignModal.userName}
+        loading={assignLoading}
+        onConfirm={confirmBulkAssign}
+      />
     </div>
-  </div >
-);
+      <DeleteConfirmModal
+        isOpen={!!leadToDelete}
+        onClose={() => setLeadToDelete(null)}
+        title="Delete lead?"
+        itemName={leadToDelete?.customerName || leadToDelete?.contactName}
+        onConfirm={() => {
+          if (leadToDelete) {
+            onDeleteLead(leadToDelete.id);
+            setLeadToDelete(null);
+          }
+        }}
+      />
+    </div >
+  );
 }
