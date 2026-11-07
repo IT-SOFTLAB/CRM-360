@@ -36,7 +36,7 @@ api.interceptors.request.use((config) => {
     }
 
     const orgId = getCurrentOrganizationId();
-  if (
+    if (
       orgId &&
       config.url &&
       !config.url.startsWith('/auth') &&

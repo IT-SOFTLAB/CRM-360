@@ -8,7 +8,7 @@ export default function RootPage() {
   const { user, authReady } = useCRM();
   const router = useRouter();
 
-   useEffect(() => {
+  useEffect(() => {
     if (authReady) {
       if (user) {
         const orgId = user.organizationId || 'orgA';
