@@ -3,7 +3,7 @@
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect } from 'react';
-import { Check, X, Trash2, Plus, Pencil, Eye, EyeOff } from 'lucide-react';
+import { Check, X, Trash2, Plus, Pencil, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 import ThemeToggle from '@/components/crm/ThemeToggle';
 import { outlookIntegrationService } from '@/services/outlookIntegration.service';
@@ -50,8 +50,10 @@ export default function SettingsView({
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showInvitePassword, setShowInvitePassword] = useState(false);
-
-const [showClientSecret, setShowClientSecret] = useState(false);
+  const [showClientId, setShowClientId] = useState(false);
+  const [showClientSecret, setShowClientSecret] = useState(false);
+  const [showTenantId, setShowTenantId] = useState(false);
+  const [showRedirectUri, setShowRedirectUri] = useState(false);
   const [productToDelete, setProductToDelete] = useState<any | null>(null);
 const [products, setProducts] = useState<any[]>([]);
 const [productName, setProductName] = useState('');
@@ -59,6 +61,10 @@ const [productPrice, setProductPrice] = useState('');
 const [productLoading, setProductLoading] = useState(false);
 
 const [editingProduct, setEditingProduct] = useState<any | null>(null);
+const [brandingLoading, setBrandingLoading] = useState(false);
+const [categoryLoading, setCategoryLoading] = useState(false);
+const [deleteUserLoading, setDeleteUserLoading] = useState(false);
+const [deleteProductLoading, setDeleteProductLoading] = useState(false);
 
     const handleChangePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,11 +165,26 @@ const [userToDelete, setUserToDelete] = useState<{
     }
   };
 
-  const handleAddCategorySubmit = (e: React.FormEvent) => {
+  const handleBrandingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBrandingLoading(true);
+    try {
+      await onSaveBranding(e);
+    } finally {
+      setBrandingLoading(false);
+    }
+  };
+
+  const handleAddCategorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newCategoryName.trim()) {
-      onAddCategory(newCategoryName.trim());
-      setNewCategoryName('');
+      setCategoryLoading(true);
+      try {
+        await onAddCategory(newCategoryName.trim());
+        setNewCategoryName('');
+      } finally {
+        setCategoryLoading(false);
+      }
     }
   };
 
@@ -358,7 +379,7 @@ useEffect(() => {
         {userRole === 'SUPER_ADMIN' && (
           <div className="bg-card border border-border-crm rounded-2xl p-5 space-y-4">
             <h4 className="font-bold text-xs uppercase tracking-wider text-txt-secondary">Company Branding</h4>
-            <form onSubmit={onSaveBranding} className="space-y-3">
+            <form onSubmit={handleBrandingSubmit} className="space-y-3">
               <div>
                 <label className="block text-txt-secondary font-semibold mb-1">Company Name</label>
                 <input
@@ -379,9 +400,11 @@ useEffect(() => {
               </div>
               <button
                 type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2 font-semibold shadow cursor-pointer transition"
+                disabled={brandingLoading}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer transition flex items-center justify-center gap-2"
               >
-                Save Changes
+                {brandingLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {brandingLoading ? 'Saving Changes...' : 'Save Changes'}
               </button>
             </form>
           </div>
@@ -422,18 +445,32 @@ useEffect(() => {
             Client ID
           </label>
 
-          <input
-            type="text"
-            value={outlookForm.clientId}
-            onChange={(e) =>
-              setOutlookForm({
-                ...outlookForm,
-                clientId: e.target.value,
-              })
-            }
-            placeholder="Enter Microsoft Application (Client) ID"
-            className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
-          />
+          <div className="relative">
+            <input
+              type={showClientId ? "text" : "password"}
+              value={outlookForm.clientId}
+              onChange={(e) =>
+                setOutlookForm({
+                  ...outlookForm,
+                  clientId: e.target.value,
+                })
+              }
+              placeholder="Enter Microsoft Application (Client) ID"
+              className="w-full border border-border-crm bg-bg-main rounded-xl pl-3 pr-10 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowClientId(!showClientId)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+            >
+              {showClientId ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Client Secret */}
@@ -448,7 +485,6 @@ useEffect(() => {
           </label>
 
           <div className="relative">
-
             <input
               type={
                 showClientSecret
@@ -475,15 +511,14 @@ useEffect(() => {
               onClick={() =>
                 setShowClientSecret(!showClientSecret)
               }
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
             >
               {showClientSecret ? (
                 <Eye className="w-4 h-4" />
-              ):(
+              ) : (
                 <EyeOff className="w-4 h-4" />
-              ) }
+              )}
             </button>
-
           </div>
         </div>
 
@@ -493,18 +528,32 @@ useEffect(() => {
             Tenant ID
           </label>
 
-          <input
-            type="text"
-            value={outlookForm.tenantId}
-            onChange={(e) =>
-              setOutlookForm({
-                ...outlookForm,
-                tenantId: e.target.value,
-              })
-            }
-            placeholder="Enter Microsoft Directory (Tenant) ID"
-            className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
-          />
+          <div className="relative">
+            <input
+              type={showTenantId ? "text" : "password"}
+              value={outlookForm.tenantId}
+              onChange={(e) =>
+                setOutlookForm({
+                  ...outlookForm,
+                  tenantId: e.target.value,
+                })
+              }
+              placeholder="Enter Microsoft Directory (Tenant) ID"
+              className="w-full border border-border-crm bg-bg-main rounded-xl pl-3 pr-10 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowTenantId(!showTenantId)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+            >
+              {showTenantId ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Redirect URI */}
@@ -513,18 +562,32 @@ useEffect(() => {
             Redirect URI
           </label>
 
-          <input
-            type="text"
-            value={outlookForm.redirectUri}
-            onChange={(e) =>
-              setOutlookForm({
-                ...outlookForm,
-                redirectUri: e.target.value,
-              })
-            }
-            placeholder="https://your-backend.com/auth/callback"
-            className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
-          />
+          <div className="relative">
+            <input
+              type={showRedirectUri ? "text" : "password"}
+              value={outlookForm.redirectUri}
+              onChange={(e) =>
+                setOutlookForm({
+                  ...outlookForm,
+                  redirectUri: e.target.value,
+                })
+              }
+              placeholder="https://your-backend.com/auth/callback"
+              className="w-full border border-border-crm bg-bg-main rounded-xl pl-3 pr-10 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowRedirectUri(!showRedirectUri)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+            >
+              {showRedirectUri ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </div>
 
 
@@ -532,8 +595,9 @@ useEffect(() => {
         <button
           type="submit"
           disabled={outlookSaving}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2 font-semibold shadow cursor-pointer transition disabled:opacity-50"
+          className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer transition flex items-center justify-center gap-2"
         >
+          {outlookSaving && <Loader2 className="w-4 h-4 animate-spin" />}
           {outlookSaving
             ? 'Saving Outlook Configuration...'
             : outlookConfigured
@@ -656,8 +720,9 @@ useEffect(() => {
   <button
     type="submit"
     disabled={productLoading}
-    className="shrink-0 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-2 text-xs font-semibold shadow transition disabled:opacity-50"
+    className="shrink-0 whitespace-nowrap bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl px-4 py-2 text-xs font-semibold shadow transition flex items-center justify-center gap-1.5"
   >
+    {productLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
     {productLoading
       ? "Saving..."
       : editingProduct
@@ -782,8 +847,10 @@ useEffect(() => {
               />
               <button
                 type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-3 py-2 font-semibold shadow cursor-pointer transition"
+                disabled={categoryLoading}
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl px-3 py-2 font-semibold shadow cursor-pointer transition flex items-center gap-1.5"
               >
+                {categoryLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Add
               </button>
             </form>
@@ -1047,7 +1114,7 @@ useEffect(() => {
                   onClick={() => setShowNewPassword(!showNewPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-650 focus:outline-none cursor-pointer"
                 >
-                  {showCurrentPassword ?  <Eye className="w-4 h-4" />:<EyeOff className="w-4 h-4" />}
+                  {showNewPassword ?  <Eye className="w-4 h-4" />:<EyeOff className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -1065,15 +1132,16 @@ useEffect(() => {
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-650 focus:outline-none cursor-pointer"
                 >
-                  {showCurrentPassword ?  <Eye className="w-4 h-4" />:<EyeOff className="w-4 h-4" />}
+                  {showConfirmPassword ?  <Eye className="w-4 h-4" />:<EyeOff className="w-4 h-4" />}
                 </button>
               </div>
             </div>
             <button
               type="submit"
               disabled={changePasswordLoading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2 font-semibold shadow cursor-pointer transition disabled:opacity-50"
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer transition flex items-center justify-center gap-2"
             >
+              {changePasswordLoading && <Loader2 className="w-4 h-4 animate-spin" />}
               {changePasswordLoading ? 'Changing Password...' : 'Change Password'}
             </button>
           </form>
@@ -1183,8 +1251,9 @@ useEffect(() => {
               <button
                 type="submit"
                 disabled={inviteLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-2"
               >
+                {inviteLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {inviteLoading ? 'Creating User Account...' : 'Create Account'}
               </button>
             </form>
@@ -1292,8 +1361,9 @@ useEffect(() => {
               <button
                 type="submit"
                 disabled={editLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-2"
               >
+                {editLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editLoading ? 'Saving Changes...' : 'Save Changes'}
               </button>
             </form>
@@ -1308,8 +1378,10 @@ useEffect(() => {
         onClose={() => setProductToDelete(null)}
         title="Delete product?"
         itemName={productToDelete?.name}
+        loading={deleteProductLoading}
         onConfirm={async () => {
           if (!productToDelete) return;
+          setDeleteProductLoading(true);
           try {
             await productService.deleteProduct(productToDelete.id);
             addToast("success", "Product deleted successfully");
@@ -1317,6 +1389,8 @@ useEffect(() => {
             await loadProducts();
           } catch {
             addToast("error", "Failed to delete product");
+          } finally {
+            setDeleteProductLoading(false);
           }
         }}
       />
@@ -1376,15 +1450,21 @@ useEffect(() => {
 
         <button
           type="button"
-          onClick={() => {
-            onDeleteUser(userToDelete.id);
-            setShowDeleteModal(false);
-            setUserToDelete(null);
+          disabled={deleteUserLoading}
+          onClick={async () => {
+            setDeleteUserLoading(true);
+            try {
+              await onDeleteUser(userToDelete.id);
+              setShowDeleteModal(false);
+              setUserToDelete(null);
+            } finally {
+              setDeleteUserLoading(false);
+            }
           }}
-          className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition cursor-pointer flex items-center gap-2 shadow-md"
+          className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition cursor-pointer flex items-center gap-2 shadow-md"
         >
-          <Trash2 className="w-4 h-4 text-white" />
-          Delete
+          {deleteUserLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4 text-white" />}
+          {deleteUserLoading ? 'Deleting...' : 'Delete'}
         </button>
 
       </div>

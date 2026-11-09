@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Trash2, X, Loader2 } from 'lucide-react';
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -83,9 +83,13 @@ export default function DeleteConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition cursor-pointer flex items-center gap-2 shadow-md shadow-red-500/20 disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition cursor-pointer flex items-center gap-2 shadow-md shadow-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Trash2 className="w-4 h-4" />
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Trash2 className="w-4 h-4" />
+            )}
             {loading ? "Deleting..." : confirmText}
           </button>
         </div>

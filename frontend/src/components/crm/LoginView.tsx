@@ -6,7 +6,7 @@ import demo3 from "@/assets/img/demo3.png";
 const demoImages = [demo1, demo2, demo3];
 import React, { useState, useEffect } from 'react';
 import { authService } from "../../services/auth.service";
-import { Eye, EyeOff, Fingerprint, ShieldCheck, ScanFace, Mail, Lock, Building2, User, ArrowRight, KeyRound } from 'lucide-react';
+import { Eye, EyeOff, Fingerprint, ShieldCheck, ScanFace, Mail, Lock, Building2, User, ArrowRight, KeyRound, Loader2 } from 'lucide-react';
 import { validatePassword, extractPasswordErrorMessage } from '@/utils/passwordValidator';
 
 
@@ -326,8 +326,9 @@ const handleResetPassword = async () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all cursor-pointer shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all cursor-pointer shadow-lg shadow-indigo-600/25 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {loading ? "Sending OTP..." : "Send OTP"}
                 </button>
               )}
@@ -364,8 +365,9 @@ const handleResetPassword = async () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {loading ? "Verifying..." : "Verify OTP"}
                 </button>
               )}
@@ -410,8 +412,9 @@ const handleResetPassword = async () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {loading ? "Resetting..." : "Reset password"}
                 </button>
               )}
@@ -474,7 +477,12 @@ const handleResetPassword = async () => {
                 disabled={loading}
                 className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl py-3.5 text-sm font-bold transition-all cursor-pointer shadow-lg shadow-indigo-600/25 hover:shadow-xl hover:shadow-indigo-600/30 hover:-translate-y-0.5 disabled:opacity-50 disabled:translate-y-0 flex items-center justify-center gap-2"
               >
-                {loading ? 'Signing in...' : (
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Signing in...</span>
+                  </>
+                ) : (
                   <>
                     Next
                     <ArrowRight className="w-4 h-4" />

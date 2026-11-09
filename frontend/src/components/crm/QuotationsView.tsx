@@ -3,7 +3,7 @@
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2 } from "lucide-react";
+import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2, Loader2 } from "lucide-react";
 import api from '@/services/api';
 import { useCRM } from '@/context/CRMContext';
 
@@ -32,6 +32,9 @@ export default function QuotationsView({
 }: QuotationsViewProps) {
   const crm = useCRM();
   const [quoteToDelete, setQuoteToDelete] = useState<any | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [updateLoading, setUpdateLoading] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
   const [editingQuote, setEditingQuote] = useState<any>(null);
@@ -224,96 +227,101 @@ export default function QuotationsView({
   }, [quoteForm.items, quoteForm.discountPercent]);
 
   // Form Submit (Create or Update)
-  const handleQuoteSubmit = (e: React.FormEvent) => {
+  const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const billingAddressStr = `${billingStreet}, ${billingCity}, ${billingState}, ${billingCountry} - ${billingZip}`;
-    const shippingAddressStr = sameAsBilling
-      ? billingAddressStr
-      : `${shippingStreet}, ${shippingCity}, ${shippingState}, ${shippingCountry} - ${shippingZip}`;
+    setUpdateLoading(true);
+    try {
+      const billingAddressStr = `${billingStreet}, ${billingCity}, ${billingState}, ${billingCountry} - ${billingZip}`;
+      const shippingAddressStr = sameAsBilling
+        ? billingAddressStr
+        : `${shippingStreet}, ${shippingCity}, ${shippingState}, ${shippingCountry} - ${shippingZip}`;
 
-    const rawGrandTotal = calculatedTaxable + formTaxAmount + Number(quoteForm.items[0] ? 500 : 0) + Number(quoteForm.items[0] ? 250 : 0); // shipping/other charges
-    const roundedGrandTotal = Math.round(rawGrandTotal);
-    const roundOffVal = Number((roundedGrandTotal - rawGrandTotal).toFixed(2));
+      const rawGrandTotal = calculatedTaxable + formTaxAmount + Number(quoteForm.items[0] ? 500 : 0) + Number(quoteForm.items[0] ? 250 : 0); // shipping/other charges
+      const roundedGrandTotal = Math.round(rawGrandTotal);
+      const roundOffVal = Number((roundedGrandTotal - rawGrandTotal).toFixed(2));
 
-    const payload = {
-      customerNameSnapshot: quoteForm.customerName,
-      customerCompanyNameSnapshot: quoteForm.company,
-      opportunityId: quoteForm.opportunityId,
-      customerEmailSnapshot: quoteForm.email,
-      customerPhoneSnapshot: quoteForm.phone,
-      customerGstinSnapshot: "",
-      salesperson: quoteForm.salesperson,
-      quotationDate: quoteForm.quotationDate,
-      expirationDate: quoteForm.expirationDate,
-      paymentTerms: quoteForm.paymentTerms,
-      currency: quoteForm.currency,
-      termsConditions: quoteForm.termsConditions,
-      internalNotes: quoteForm.internalNotes,
-      subtotal: calculatedSubtotal,
-      tax: formTaxAmount,
-      total: roundedGrandTotal,
-      billingAddressSnapshot: billingAddressStr,
-      shippingAddressSnapshot: shippingAddressStr,
-      discountPercent: Number(quoteForm.discountPercent),
-      cgst: formCgst,
-      sgst: formSgst,
-      igst: formIgst,
-      shippingCharge: 500, // mock standard
-      otherCharges: 250,   // mock standard
-      roundOff: roundOffVal,
-      items: quoteForm.items.map(item => ({
-        product: item.product || "",
-        description: item.description || "",
-        quantity: Number(item.quantity),
-        unitPrice: Number(item.unitPrice),
-        tax: Number(item.tax),
-        discount: Number(item.discount || 0),
-        subtotal: Number(item.quantity) * Number(item.unitPrice) * (1 - Number(item.discount || 0) / 100)
-      })),
-    };
+      const payload = {
+        customerNameSnapshot: quoteForm.customerName,
+        customerCompanyNameSnapshot: quoteForm.company,
+        opportunityId: quoteForm.opportunityId,
+        customerEmailSnapshot: quoteForm.email,
+        customerPhoneSnapshot: quoteForm.phone,
+        customerGstinSnapshot: "",
+        salesperson: quoteForm.salesperson,
+        quotationDate: quoteForm.quotationDate,
+        expirationDate: quoteForm.expirationDate,
+        paymentTerms: quoteForm.paymentTerms,
+        currency: quoteForm.currency,
+        termsConditions: quoteForm.termsConditions,
+        internalNotes: quoteForm.internalNotes,
+        subtotal: calculatedSubtotal,
+        tax: formTaxAmount,
+        total: roundedGrandTotal,
+        billingAddressSnapshot: billingAddressStr,
+        shippingAddressSnapshot: shippingAddressStr,
+        discountPercent: Number(quoteForm.discountPercent),
+        cgst: formCgst,
+        sgst: formSgst,
+        igst: formIgst,
+        shippingCharge: 500, // mock standard
+        otherCharges: 250,   // mock standard
+        roundOff: roundOffVal,
+        items: quoteForm.items.map(item => ({
+          product: item.product || "",
+          description: item.description || "",
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unitPrice),
+          tax: Number(item.tax),
+          discount: Number(item.discount || 0),
+          subtotal: Number(item.quantity) * Number(item.unitPrice) * (1 - Number(item.discount || 0) / 100)
+        })),
+      };
 
-    if (editingQuote) {
-      onUpdateQuotation(editingQuote.id, payload);
-    } else {
-      onCreateQuotation(payload);
+      if (editingQuote) {
+        await onUpdateQuotation(editingQuote.id, payload);
+      } else {
+        await onCreateQuotation(payload);
+      }
+
+      setQuoteForm({
+        customerName: "",
+        company: "",
+        opportunityId: "",
+        email: "",
+        phone: "",
+        gstin: "",
+        salesperson: "",
+        quotationDate: "",
+        expirationDate: "",
+        paymentTerms: "Immediate Payment",
+        currency: "INR",
+        termsConditions: "",
+        internalNotes: "",
+        subtotal: 0,
+        tax: 0,
+        discountPercent: 0,
+        total: 0,
+        items: [
+          {
+            product: "",
+            description: "",
+            quantity: 1,
+            unitPrice: 0,
+            tax: 18,
+            discount: 0,
+            subtotal: 0,
+          },
+        ],
+      });
+      setManualCgstPercent("0");
+      setManualSgstPercent("0");
+      setManualIgstPercent("0");
+      setEditingQuote(null);
+      setShowQuoteModal(false);
+    } finally {
+      setUpdateLoading(false);
     }
-
-    setQuoteForm({
-      customerName: "",
-      company: "",
-      opportunityId: "",
-      email: "",
-      phone: "",
-      gstin: "",
-      salesperson: "",
-      quotationDate: "",
-      expirationDate: "",
-      paymentTerms: "Immediate Payment",
-      currency: "INR",
-      termsConditions: "",
-      internalNotes: "",
-      subtotal: 0,
-      tax: 0,
-      discountPercent: 0,
-      total: 0,
-      items: [
-        {
-          product: "",
-          description: "",
-          quantity: 1,
-          unitPrice: 0,
-          tax: 18,
-          discount: 0,
-          subtotal: 0,
-        },
-      ],
-    });
-    setManualCgstPercent("0");
-    setManualSgstPercent("0");
-    setManualIgstPercent("0");
-    setEditingQuote(null);
-    setShowQuoteModal(false);
   };
 
   const handleEdit = (quote: any) => {
@@ -389,6 +397,7 @@ export default function QuotationsView({
   };
 
   const handleSend = async (quote: any) => {
+    setActionLoadingId(quote.id + '-send');
     try {
       await api.post(`/quotations/${quote.id}/send`);
 
@@ -399,6 +408,8 @@ export default function QuotationsView({
       console.error(err);
 
       crm.addToast("error", err?.response?.data?.message || "Failed to send quotation.");
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -415,6 +426,7 @@ export default function QuotationsView({
 
   const confirmDeleteQuote = async () => {
     if (!quoteToDelete) return;
+    setDeleteLoading(true);
     try {
       await api.delete(`/quotations/${quoteToDelete.id}`);
       crm.addToast('success', 'Quotation deleted successfully');
@@ -422,15 +434,27 @@ export default function QuotationsView({
       window.location.reload();
     } catch (err: any) {
       crm.addToast('error', 'Failed to delete quotation: ' + (err.message || 'Error'));
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
-  const handleConfirm = (id: string) => {
-    onApproveReject(id, "Confirmed");
+  const handleConfirm = async (id: string) => {
+    setActionLoadingId(id + '-confirm');
+    try {
+      await onApproveReject(id, "Confirmed");
+    } finally {
+      setActionLoadingId(null);
+    }
   };
 
-  const handleCancel = (id: string) => {
-    onApproveReject(id, "Cancelled");
+  const handleCancel = async (id: string) => {
+    setActionLoadingId(id + '-cancel');
+    try {
+      await onApproveReject(id, "Cancelled");
+    } finally {
+      setActionLoadingId(null);
+    }
   };
 
   const getCurrencySymbol = (curr: string) => {
@@ -571,9 +595,11 @@ export default function QuotationsView({
                                 Edit
                               </button>
                               <button
+                                disabled={actionLoadingId === quote.id + '-send'}
                                 onClick={() => handleSend(quote)}
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/50 cursor-pointer transition-colors duration-150"
+                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-700 border border-indigo-200/50 cursor-pointer transition-colors duration-150 flex items-center gap-1"
                               >
+                                {actionLoadingId === quote.id + '-send' && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
                                 Send
                               </button>
                               <button
@@ -593,9 +619,11 @@ export default function QuotationsView({
                           {quote.status === "Sent" && (
                             <>
                               <button
+                                disabled={actionLoadingId === quote.id + '-send'}
                                 onClick={() => handleSend(quote)}
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/50 cursor-pointer transition-colors duration-150"
+                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-700 border border-indigo-200/50 cursor-pointer transition-colors duration-150 flex items-center gap-1"
                               >
+                                {actionLoadingId === quote.id + '-send' && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
                                 Resend
                               </button>
                               <button
@@ -605,15 +633,19 @@ export default function QuotationsView({
                                 Print
                               </button>
                               <button
+                                disabled={actionLoadingId === quote.id + '-confirm'}
                                 onClick={() => handleConfirm(quote.id)}
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-green-50 hover:bg-green-100 text-green-700 border border-green-200/50 cursor-pointer transition-colors duration-150"
+                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-green-50 hover:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed text-green-700 border border-green-200/50 cursor-pointer transition-colors duration-150 flex items-center gap-1"
                               >
+                                {actionLoadingId === quote.id + '-confirm' && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
                                 Confirm
                               </button>
                               <button
+                                disabled={actionLoadingId === quote.id + '-cancel'}
                                 onClick={() => handleCancel(quote.id)}
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/50 cursor-pointer transition-colors duration-150"
+                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-50 hover:bg-rose-100 disabled:opacity-50 disabled:cursor-not-allowed text-rose-700 border border-rose-200/50 cursor-pointer transition-colors duration-150 flex items-center gap-1"
                               >
+                                {actionLoadingId === quote.id + '-cancel' && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
                                 Cancel
                               </button>
                             </>
@@ -720,9 +752,11 @@ export default function QuotationsView({
               {/* Action Buttons */}
               <div className="flex items-center gap-2 print:hidden">
                 <button
+                  disabled={actionLoadingId === selectedQuote.id + '-send'}
                   onClick={() => handleSend(selectedQuote)}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer shadow-xs"
+                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer shadow-xs flex items-center gap-1.5"
                 >
+                  {actionLoadingId === selectedQuote.id + '-send' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Send by Outlook
                 </button>
                 {/* <button
@@ -1531,9 +1565,11 @@ export default function QuotationsView({
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-primary hover:bg-indigo-700 text-white rounded-xl shadow cursor-pointer font-semibold"
+                  disabled={updateLoading}
+                  className="px-6 py-2 bg-primary hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl shadow cursor-pointer font-semibold flex items-center gap-2"
                 >
-                  Update Quotation
+                  {updateLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {updateLoading ? 'Updating Quotation...' : 'Update Quotation'}
                 </button>
               </div>
 
@@ -1549,6 +1585,7 @@ export default function QuotationsView({
         onClose={() => setQuoteToDelete(null)}
         title="Delete quotation?"
         itemName={quoteToDelete?.quotationNumber || quoteToDelete?.customerName}
+        loading={deleteLoading}
         onConfirm={confirmDeleteQuote}
       />
     </div>

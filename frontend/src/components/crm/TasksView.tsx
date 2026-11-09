@@ -10,7 +10,7 @@ import api from '@/services/api';
 import { 
   ClipboardList, CheckCircle2, Play, AlertTriangle, 
   X, Clock, Plus, MessageSquare, Calendar, User, 
-  Trash2, Edit, AlertOctagon 
+  Trash2, Edit, AlertOctagon, Loader2 
 } from 'lucide-react';
 
 export default function TasksView() {
@@ -22,6 +22,9 @@ export default function TasksView() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [newComment, setNewComment] = useState('');
+  const [createLoading, setCreateLoading] = useState(false);
+  const [commentLoading, setCommentLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Form State
   const [taskForm, setTaskForm] = useState({
@@ -39,17 +42,22 @@ export default function TasksView() {
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await tasksCtx.handleCreateTask(taskForm);
-    if (ok) {
-      setShowCreateModal(false);
-      setTaskForm({
-        title: '',
-        leadId: '',
-        assignedToId: '',
-        priority: 'Normal',
-        deadline: '',
-        remarks: ''
-      });
+    setCreateLoading(true);
+    try {
+      const ok = await tasksCtx.handleCreateTask(taskForm);
+      if (ok) {
+        setShowCreateModal(false);
+        setTaskForm({
+          title: '',
+          leadId: '',
+          assignedToId: '',
+          priority: 'Normal',
+          deadline: '',
+          remarks: ''
+        });
+      }
+    } finally {
+      setCreateLoading(false);
     }
   };
 
@@ -65,9 +73,14 @@ export default function TasksView() {
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || !tasksCtx.selectedTask) return;
-    const ok = await tasksCtx.handleAddTaskComment(tasksCtx.selectedTask.id, newComment);
-    if (ok) {
-      setNewComment('');
+    setCommentLoading(true);
+    try {
+      const ok = await tasksCtx.handleAddTaskComment(tasksCtx.selectedTask.id, newComment);
+      if (ok) {
+        setNewComment('');
+      }
+    } finally {
+      setCommentLoading(false);
     }
   };
 
@@ -77,15 +90,17 @@ export default function TasksView() {
 
   const confirmDeleteTask = async () => {
     if (!taskToDeleteId) return;
+    setDeleteLoading(true);
     try {
       await api.delete(`/tasks/${taskToDeleteId}`);
       crm.addToast('success', 'Task deleted successfully');
       setShowDetailModal(false);
       tasksCtx.loadTasks();
+      setTaskToDeleteId(null);
     } catch (err: any) {
       crm.addToast('error', err?.response?.data?.message || 'Failed to delete task');
     } finally {
-      setTaskToDeleteId(null);
+      setDeleteLoading(false);
     }
   };
 
@@ -309,9 +324,11 @@ export default function TasksView() {
 
               <button
                 type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer"
+                disabled={createLoading}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2.5 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-2"
               >
-                Create Task
+                {createLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {createLoading ? 'Creating Task...' : 'Create Task'}
               </button>
             </form>
           </div>
@@ -403,8 +420,10 @@ export default function TasksView() {
                   />
                   <button
                     type="submit"
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer shadow-sm"
+                    disabled={commentLoading}
+                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer shadow-sm flex items-center gap-1.5"
                   >
+                    {commentLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Post
                   </button>
                 </form>
@@ -455,6 +474,7 @@ export default function TasksView() {
         onClose={() => setTaskToDeleteId(null)}
         title="Delete task?"
         description="This task and all its comments will be permanently removed."
+        loading={deleteLoading}
         onConfirm={confirmDeleteTask}
       />
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Plus } from "lucide-react";
+import { X, Plus, Loader2 } from "lucide-react";
 
 interface Props {
   open: boolean;
@@ -30,6 +30,7 @@ export default function AddStageModal({
     color: "#3B82F6",
     isFinal: false,
   });
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -45,13 +46,16 @@ export default function AddStageModal({
 
 const handleSubmit = async () => {
   if (!form.name.trim()) return;
-
-  await onCreate({
-    ...form,
-    name: form.name.trim(),
-  });
-
-  onClose();
+  setSubmitting(true);
+  try {
+    await onCreate({
+      ...form,
+      name: form.name.trim(),
+    });
+    onClose();
+  } finally {
+    setSubmitting(false);
+  }
 };
   return (
     <>
@@ -217,19 +221,14 @@ Final Stage
 
             </button>
 
-         <button
-    onClick={handleSubmit}
-    disabled={!form.name.trim()}
-
-              className="bg-primary hover:bg-primary-hover text-white px-5 py-2 rounded-xl flex items-center gap-2"
-
-            >
-
-              <Plus size={16} />
-
-              Create Stage
-
-            </button>
+          <button
+            onClick={handleSubmit}
+            disabled={!form.name.trim() || submitting}
+            className="bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-xl flex items-center gap-2 cursor-pointer font-semibold"
+          >
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+            {submitting ? 'Creating...' : 'Create Stage'}
+          </button>
 
           </div>
 

@@ -8,6 +8,7 @@ import {
     ListFilter,
     Search,
     Info,
+    Loader2
 } from "lucide-react";
 import { useCRM } from "../../context/CRMContext";
 import { customerService } from "../../services/customer.service";
@@ -25,6 +26,7 @@ const CustomerView = () => {
     const [showCustomerDrawer, setShowCustomerDrawer] = useState(false);
     const [customerToDelete, setCustomerToDelete] = useState<any | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
+    const [updateLoading, setUpdateLoading] = useState(false);
 
     const salespersonsList = useMemo(() => {
         return settingsUsers.filter((u: any) => {
@@ -373,7 +375,9 @@ const CustomerView = () => {
                                             </div>
                                             <div className="border-t border-border-crm pt-4">
                                                 <button
+                                                    disabled={updateLoading}
                                                     onClick={async () => {
+                                                        setUpdateLoading(true);
                                                         try {
                                                             await customerService.updateCustomer(selectedCustomer.id, selectedCustomer);
                                                             setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? selectedCustomer : c));
@@ -385,11 +389,14 @@ const CustomerView = () => {
                                                         } catch (err) {
                                                             console.error(err);
                                                             addToast('error', 'Failed to update client');
+                                                        } finally {
+                                                            setUpdateLoading(false);
                                                         }
                                                     }}
-                                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl cursor-pointer font-semibold transition"
+                                                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white py-2.5 rounded-xl cursor-pointer font-semibold transition flex items-center justify-center gap-2"
                                                 >
-                                                    Save Changes
+                                                    {updateLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                                                    {updateLoading ? 'Saving...' : 'Save Changes'}
                                                 </button>
                                             </div>
                                             <div>

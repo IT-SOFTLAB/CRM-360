@@ -4,7 +4,7 @@ import AssignConfirmModal from './AssignConfirmModal';
 import CustomDropdown from './CustomDropdown';
 
 import React, { useState, useRef } from 'react';
-import { ChevronRight, ChevronDown, Trash2, Plus, X, Briefcase, Calendar, DollarSign, User, Mail, Phone, Tag, Clipboard, Info, CheckCircle2, List, LayoutGrid, Star, Clock, Upload } from 'lucide-react';
+import { ChevronRight, ChevronDown, Trash2, Plus, X, Briefcase, Calendar, DollarSign, User, Mail, Phone, Tag, Clipboard, Info, CheckCircle2, List, LayoutGrid, Star, Clock, Upload, Loader2 } from 'lucide-react';
 import QuotationForm from "./QuotationForm";
 import { emailService } from '../../services/email.service';
 import { useCRM } from '../../context/CRMContext';
@@ -68,6 +68,7 @@ export default function OpportunitiesView({
   const isDark = theme === 'dark';
  const [oppToDelete, setOppToDelete] = useState<any | null>(null);
 const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+const [deleteLoading, setDeleteLoading] = useState(false);
   const [assignModal, setAssignModal] = useState<{ isOpen: boolean; userId: string; userName: string }>({
     isOpen: false,
     userId: '',
@@ -292,6 +293,8 @@ const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
 
   const [newTagInput, setNewTagInput] = useState('');
 
+  const [tagLoading, setTagLoading] = useState(false);
+
   const handleAddTag = async () => {
     const trimmed = newTagInput.trim();
     if (!trimmed || !selectedOpp) return;
@@ -301,6 +304,7 @@ const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
       return;
     }
     const updatedTags = [...currentTags, trimmed];
+    setTagLoading(true);
     try {
       await onUpdateOpportunity(selectedOpp.id, { tags: updatedTags });
       setSelectedOpp((prev: any) => prev ? { ...prev, tags: updatedTags } : null);
@@ -308,6 +312,8 @@ const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
       
     } catch (err: any) {
       addToast('error', 'Failed to add tag');
+    } finally {
+      setTagLoading(false);
     }
   };
 
@@ -613,12 +619,19 @@ const handleBulkDelete = async () => {
 
   const userRole = (user?.role || '').toUpperCase().replace(/[\s_]+/g, '_');
 
-  const handleStageSubmit = (e: React.FormEvent) => {
+  const [stageLoading, setStageLoading] = useState(false);
+
+  const handleStageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newStageName.trim()) {
-      onAddStage(newStageName.trim());
-      setNewStageName('');
-      setShowStageModal(false);
+      setStageLoading(true);
+      try {
+        await onAddStage(newStageName.trim());
+        setNewStageName('');
+        setShowStageModal(false);
+      } finally {
+        setStageLoading(false);
+      }
     }
   };
 
@@ -1097,9 +1110,11 @@ const handleBulkDelete = async () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2 font-semibold shadow cursor-pointer"
+                  disabled={stageLoading}
+                  className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                 >
-                  Create Stage
+                  {stageLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {stageLoading ? 'Creating...' : 'Create Stage'}
                 </button>
               </div>
             </form>
@@ -1452,9 +1467,11 @@ const handleBulkDelete = async () => {
                       />
                       <button
                         type="button"
+                        disabled={tagLoading}
                         onClick={handleAddTag}
-                        className="bg-primary hover:bg-primary-hover text-white text-[10px] font-bold px-3 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap"
+                        className="bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-[10px] font-bold px-3 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5"
                       >
+                        {tagLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                         Add Tag
                       </button>
                     </div>
@@ -1468,8 +1485,9 @@ const handleBulkDelete = async () => {
                         type="button"
                         disabled={saveNotesLoading}
                         onClick={handleSaveNotes}
-                        className="bg-primary hover:bg-primary-hover text-white text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all shrink-0 cursor-pointer disabled:opacity-50"
+                        className="bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5"
                       >
+                        {saveNotesLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                         {saveNotesLoading ? 'Saving...' : 'Save Notes'}
                       </button>
                     </div>
@@ -1565,8 +1583,9 @@ const handleBulkDelete = async () => {
                 </button>
                 <button
                   type="submit" disabled={emailLoading}
-                  className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2 font-semibold shadow cursor-pointer disabled:opacity-50"
+                  className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                 >
+                  {emailLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {emailLoading ? 'Sending...' : 'Send Email'}
                 </button>
               </div>
@@ -1678,8 +1697,9 @@ const handleBulkDelete = async () => {
                 </button>
                 <button
                   type="submit" disabled={bulkEmailLoading}
-                  className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2 font-semibold shadow cursor-pointer disabled:opacity-50"
+                  className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                 >
+                  {bulkEmailLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {bulkEmailLoading ? 'Sending...' : 'Send Bulk Email'}
                 </button>
               </div>
@@ -1694,10 +1714,16 @@ const handleBulkDelete = async () => {
         onClose={() => setOppToDelete(null)}
         title="Delete opportunity?"
         itemName={oppToDelete?.customerName}
-        onConfirm={() => {
+        loading={deleteLoading}
+        onConfirm={async () => {
           if (oppToDelete) {
-            onDeleteOpportunity(oppToDelete.id);
-            setOppToDelete(null);
+            setDeleteLoading(true);
+            try {
+              await onDeleteOpportunity(oppToDelete.id);
+              setOppToDelete(null);
+            } finally {
+              setDeleteLoading(false);
+            }
           }
         }}
       />
@@ -1709,8 +1735,9 @@ const handleBulkDelete = async () => {
         title="Delete selected opportunities?"
         itemName={`${selectedOppIds.length} opportunities`}
         confirmText="Delete All"
+        loading={deleteLoading}
         onConfirm={async () => {
-          setShowBulkDeleteModal(false);
+          setDeleteLoading(true);
           try {
             if (onBulkDeleteOpportunities) {
               await onBulkDeleteOpportunities(selectedOppIds);
@@ -1719,8 +1746,11 @@ const handleBulkDelete = async () => {
               addToast("success", "Selected opportunities deleted.");
             }
             setSelectedOppIds([]);
+            setShowBulkDeleteModal(false);
           } catch {
             addToast("error", "Failed to delete opportunities");
+          } finally {
+            setDeleteLoading(false);
           }
         }}
       />

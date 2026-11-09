@@ -7,7 +7,8 @@ import {
   RefreshCcw,
   Link2,
   Unlink,
-  X
+  X,
+  Loader2
 } from "lucide-react";
 import { useToast } from '../../hooks/useToast';
 import { emailService } from "@/services/email.service";
@@ -130,6 +131,10 @@ onSendReply,
   const [currentView, setCurrentView] = useState<'outlook' | 'dashboard'>('outlook');
   const [selectedLog, setSelectedLog] = useState<any>(null);
   const [showLogDrawer, setShowLogDrawer] = useState(false);
+  const [replyLoading, setReplyLoading] = useState(false);
+  const [refreshLoading, setRefreshLoading] = useState(false);
+  const [composeSendLoading, setComposeSendLoading] = useState(false);
+  const [draftLoading, setDraftLoading] = useState(false);
 
   // Filter states
   const [filterSearch, setFilterSearch] = useState('');
@@ -287,16 +292,18 @@ const fileInputRef = useRef<HTMLInputElement>(null);
     }
   }, [composeForm.to, showCompose, leads, isTemplateManuallySelected, user, categories]);
 
-  const handleSendEmailSubmit = (e: React.FormEvent) => {
+  const handleSendEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedEmail && emailReplyText.trim()) {
-      onSendReply(emailReplyText.trim(), selectedEmail)
-        .then(() => {
-          setEmailReplyText('');
-        })
-        .catch(() => {
-          // Error is toasted by the context handler
-        });
+      setReplyLoading(true);
+      try {
+        await onSendReply(emailReplyText.trim(), selectedEmail);
+        setEmailReplyText('');
+      } catch {
+        // Error is toasted by the context handler
+      } finally {
+        setReplyLoading(false);
+      }
     }
   };
 const handleComposeSend = async (
@@ -313,6 +320,7 @@ const handleComposeSend = async (
         return;
     }
 
+    setComposeSendLoading(true);
     try {
 
         const formData = new FormData();
@@ -347,33 +355,42 @@ const handleComposeSend = async (
 
     } catch (err) {
         console.error(err);
+    } finally {
+        setComposeSendLoading(false);
     }
 };
 const handleSaveDraft = async () => {
 
-  await createDraft({
-    to: composeForm.to,
-    cc: composeForm.cc,
-    bcc: composeForm.bcc,
-    subject: composeForm.subject,
-    body: composeForm.body
-  });
+  setDraftLoading(true);
+  try {
+    await createDraft({
+      to: composeForm.to,
+      cc: composeForm.cc,
+      bcc: composeForm.bcc,
+      subject: composeForm.subject,
+      body: composeForm.body
+    });
 
-  setComposeForm({
-    to:"",
-    cc:"",
-    bcc:"",
-    subject:"",
-    body:""
-});
+    setComposeForm({
+      to:"",
+      cc:"",
+      bcc:"",
+      subject:"",
+      body:""
+    });
 
-setAttachments([]);
+    setAttachments([]);
 
-if(fileInputRef.current){
-    fileInputRef.current.value="";
-}
+    if(fileInputRef.current){
+        fileInputRef.current.value="";
+    }
 
-  setShowCompose(false);
+    setShowCompose(false);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setDraftLoading(false);
+  }
 
 };
 
@@ -522,19 +539,22 @@ const removeAttachment = (index: number) => {
   {/* Refresh */}
 
   <button
-  onClick={async () => {
-
-    setSelectedEmail(null);
-
-    await refreshInbox();
-
-}}
-    className="border border-border-crm rounded-xl py-2 flex justify-center items-center gap-2 mb-4 hover:bg-slate-100"
+    disabled={refreshLoading}
+    onClick={async () => {
+      setRefreshLoading(true);
+      try {
+        setSelectedEmail(null);
+        await refreshInbox();
+      } finally {
+        setRefreshLoading(false);
+      }
+    }}
+    className="border border-border-crm rounded-xl py-2 flex justify-center items-center gap-2 mb-4 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
   >
 
-    <RefreshCcw className="w-4 h-4"/>
+    <RefreshCcw className={`w-4 h-4 ${refreshLoading ? 'animate-spin' : ''}`}/>
 
-    Refresh
+    {refreshLoading ? 'Refreshing...' : 'Refresh'}
 
   </button>
 
@@ -894,9 +914,10 @@ __html: hist.body
               />
               <button
                 type="submit"
-                className="bg-primary hover:bg-primary-hover text-white rounded-xl px-4 flex items-center justify-center font-bold shadow cursor-pointer"
+                disabled={replyLoading}
+                className="bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl px-4 flex items-center justify-center font-bold shadow cursor-pointer"
               >
-                <Send className="w-4 h-4" />
+                {replyLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               </button>
             </form>
 )}
@@ -1192,18 +1213,22 @@ Cancel
 </button>
 
 <button
-type="button"
-onClick={handleSaveDraft}
-className="bg-yellow-500 text-white px-5 py-2 rounded-xl"
+  type="button"
+  disabled={draftLoading || composeSendLoading}
+  onClick={handleSaveDraft}
+  className="bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-xl flex items-center gap-2 font-semibold cursor-pointer"
 >
-Save Draft
+  {draftLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+  {draftLoading ? 'Saving...' : 'Save Draft'}
 </button>
 
 <button
-type="submit"
-className="bg-primary text-white px-6 py-2 rounded-xl"
+  type="submit"
+  disabled={composeSendLoading || draftLoading}
+  className="bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded-xl flex items-center gap-2 font-semibold cursor-pointer"
 >
-Send
+  {composeSendLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+  {composeSendLoading ? 'Sending...' : 'Send'}
 </button>
 
 </div>

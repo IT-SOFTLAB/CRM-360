@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import CustomDropdown from './CustomDropdown';
-import { Calendar as CalendarIcon, Check, Plus, X, Phone, Mail, Clock, AlertTriangle, Users, ListFilter } from 'lucide-react';
+import { Calendar as CalendarIcon, Check, Plus, X, Phone, Mail, Clock, AlertTriangle, Users, ListFilter, Loader2 } from 'lucide-react';
 import api from '@/services/api';
 
 interface ActivitiesViewProps {
@@ -138,49 +138,55 @@ export default function ActivitiesView({
     });
   }, [activities, activeFilter, user, isManager, managedTeamMemberNames]);
 
-  const handleActivitySubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleActivitySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-  const start = new Date(
-    `${activityForm.date}T${activityForm.time}:00`
-);
+    const start = new Date(
+      `${activityForm.date}T${activityForm.time}:00`
+    );
 
-const end = new Date(start);
+    const end = new Date(start);
 
-end.setMinutes(
-    end.getMinutes() + Number(activityForm.duration)
-);
+    end.setMinutes(
+      end.getMinutes() + Number(activityForm.duration)
+    );
 
-onScheduleActivity({
-    ...activityForm,
+    setSubmitting(true);
+    try {
+      await onScheduleActivity({
+        ...activityForm,
 
-    salesperson: user?.name || "Unassigned",
+        salesperson: user?.name || "Unassigned",
 
-    attendees: activityForm.attendees
-        .split(",")
-        .map(e => e.trim())
-        .filter(Boolean),
+        attendees: activityForm.attendees
+          .split(",")
+          .map(e => e.trim())
+          .filter(Boolean),
 
-    startTime: start.toISOString(),
+        startTime: start.toISOString(),
 
-    endTime: end.toISOString()
-});
-   setActivityForm({
-  title:"",
-  type:"Meeting",
-  date:"",
-  time:"10:00",
-  duration:"30",
-  description:"",
-  salesperson:"",
-  leadId:"",
-  opportunityId:"",
-  syncOutlook:false,
-  teamsMeeting:false,
-  location:"",
-  attendees:""
-});
-setShowActivityModal(false);
-
+        endTime: end.toISOString()
+      });
+      setActivityForm({
+        title:"",
+        type:"Meeting",
+        date:"",
+        time:"10:00",
+        duration:"30",
+        description:"",
+        salesperson:"",
+        leadId:"",
+        opportunityId:"",
+        syncOutlook:false,
+        teamsMeeting:false,
+        location:"",
+        attendees:""
+      });
+      setShowActivityModal(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Dynamic calendar Helper values
@@ -843,11 +849,13 @@ flex-col
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-primary hover:bg-primary/95 text-white rounded-xl py-2 font-semibold shadow cursor-pointer"
+                  disabled={submitting}
+                  className="flex-1 bg-primary hover:bg-primary/95 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                 >
-                {activityForm.type === "Meeting"
-    ? "Schedule Meeting"
-    : "Save Activity"}
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {activityForm.type === "Meeting"
+                    ? (submitting ? "Scheduling..." : "Schedule Meeting")
+                    : (submitting ? "Saving..." : "Save Activity")}
                 </button>
               </div>
             </form>

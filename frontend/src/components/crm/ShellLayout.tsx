@@ -34,7 +34,8 @@ import {
   Trash2,
   CheckCheck,
   Download,
-  Clock
+  Clock,
+  Loader2
 } from 'lucide-react';
 import { useCRM } from '@/context/CRMContext';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -477,9 +478,13 @@ const tabs = [
                       <button
                         onClick={() => setShowImportModal(true)}
                         disabled={isUploading}
-                        className="bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center space-x-1 shadow transition cursor-pointer disabled:opacity-50"
+                        className="bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center space-x-1 shadow transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        {isUploading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Download className="w-3.5 h-3.5" />
+                        )}
                         <span>{isUploading ? 'Uploading...' : 'Import CSV'}</span>
                       </button>
                       <input

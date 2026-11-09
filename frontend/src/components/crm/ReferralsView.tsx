@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import CustomDropdown from "./CustomDropdown";
-import { Check, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronRight, Plus, Loader2 } from 'lucide-react';
 import ReferralPipelineBoard from "./referrals/ReferralPipelineBoard";
 import ReferralDetailsDrawer from "./referrals/ReferralDetailsDrawer";
 import AddStageModal from "./referrals/AddStageModal";
@@ -94,9 +94,16 @@ export default function ReferralsView({
     dashboard
 
 }: ReferralsViewProps) {
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitLoading, setSubmitLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmitReferral(referralForm);
+    setSubmitLoading(true);
+    try {
+      await onSubmitReferral(referralForm);
+    } finally {
+      setSubmitLoading(false);
+    }
   };
 
   const [selectedReferral, setSelectedReferral] = useState<any>(null);
@@ -333,9 +340,11 @@ dashboard?.qualifiedLeads ?? 0
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2 font-semibold shadow cursor-pointer"
+                  disabled={submitLoading}
+                  className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                 >
-                  Submit
+                  {submitLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {submitLoading ? 'Submitting...' : 'Submit'}
                 </button>
               </div>
             </form>

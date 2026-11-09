@@ -2,7 +2,7 @@
 
 import { useCRM } from "../../context/CRMContext";
 import React, { useState, useEffect } from "react";
-import { X, Plus, Trash2, User, MapPin, Calendar, Percent, FileText } from "lucide-react";
+import { X, Plus, Trash2, User, MapPin, Calendar, Percent, FileText, Loader2 } from "lucide-react";
 import { quotationService } from "../../services/quotation.service";
 import CustomDropdown from "./CustomDropdown";
  import { productService } from "../../services/product.service";
@@ -13,6 +13,7 @@ interface Props {
  
 export default function QuotationForm({ opportunity, onClose }: Props) {
   const { addToast } = useCRM();
+  const [saving, setSaving] = useState(false);
   // Dynamic line items state
   const [products, setProducts] = useState<any[]>([]);
 const [loadingProducts, setLoadingProducts] = useState(false);
@@ -244,6 +245,7 @@ const handleProductChange = (index: number, productId: string) => {
       return;
     }
  
+    setSaving(true);
     try {
       const billingAddressStr = `${billingStreet}, ${billingCity}, ${billingState}, ${billingCountry} - ${billingZip}`;
       const shippingAddressStr = sameAsBilling
@@ -290,17 +292,19 @@ const handleProductChange = (index: number, productId: string) => {
         internalNotes: form.internalNotes
       };
  
-   const savedQuotation = await quotationService.createQuotation(quotation);
+      const savedQuotation = await quotationService.createQuotation(quotation);
 
-if (!savedQuotation) {
-  throw new Error("Quotation was not saved");
-}
+      if (!savedQuotation) {
+        throw new Error("Quotation was not saved");
+      }
 
-addToast("success", "Quotation saved successfully as draft");
-onClose();
+      addToast("success", "Quotation saved successfully as draft");
+      onClose();
     } catch (err: any) {
       console.error("Save Quotation Error:", err);
       addToast("error", "Unable to Save Quotation: " + (err.response?.data?.message || err.message));
+    } finally {
+      setSaving(false);
     }
   };
  
@@ -904,10 +908,12 @@ onClose();
             Discard
           </button>
           <button
+            disabled={saving}
             onClick={saveQuotation}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-xl transition cursor-pointer text-xs font-semibold shadow-sm"
+            className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded-xl transition cursor-pointer text-xs font-semibold shadow-sm flex items-center gap-2"
           >
-            Save Draft
+            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+            {saving ? 'Saving Draft...' : 'Save Draft'}
           </button>
         </div>
       </div>

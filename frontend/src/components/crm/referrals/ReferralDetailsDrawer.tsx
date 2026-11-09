@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   X,
   User,
@@ -12,7 +12,8 @@ import {
   Hash,
   CheckCircle,
   Clock,
-  Trash2
+  Trash2,
+  Loader2
 } from "lucide-react";
 
 interface Props {
@@ -41,6 +42,7 @@ export default function ReferralDetailsDrawer({
   onDeleteReferral
 
 }: Props) {
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   if (!open || !referral) return null;
 
@@ -324,11 +326,19 @@ export default function ReferralDetailsDrawer({
 
           {!referral.rewardApproved ? (
             <button
-              onClick={() => onApproveReward(referral.id)}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white rounded-xl py-3 flex items-center justify-center gap-2 font-bold cursor-pointer"
+              disabled={!!actionLoading}
+              onClick={async () => {
+                setActionLoading('approve');
+                try {
+                  await onApproveReward(referral.id);
+                } finally {
+                  setActionLoading(null);
+                }
+              }}
+              className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-3 flex items-center justify-center gap-2 font-bold cursor-pointer"
             >
-              <CheckCircle size={18} />
-              Approve Reward
+              {actionLoading === 'approve' ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
+              {actionLoading === 'approve' ? 'Approving...' : 'Approve Reward'}
             </button>
           ) : referral.referralRewards?.some((r: any) => r.paid) ? (
             <button
@@ -340,32 +350,35 @@ export default function ReferralDetailsDrawer({
             </button>
           ) : (
             <button
-              onClick={() => onPayReward(referral.id)}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-3 flex items-center justify-center gap-2 font-bold cursor-pointer"
+              disabled={!!actionLoading}
+              onClick={async () => {
+                setActionLoading('pay');
+                try {
+                  await onPayReward(referral.id);
+                } finally {
+                  setActionLoading(null);
+                }
+              }}
+              className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-3 flex items-center justify-center gap-2 font-bold cursor-pointer"
             >
-              <Gift size={18} />
-              Pay Reward
+              {actionLoading === 'pay' ? <Loader2 size={18} className="animate-spin" /> : <Gift size={18} />}
+              {actionLoading === 'pay' ? 'Paying...' : 'Pay Reward'}
             </button>
           )}
 
           <button
-
-            onClick={() =>
-
-              onDeleteReferral(
-
-                referral.id
-
-              )
-
-            }
-
-            className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-5 flex items-center justify-center"
-
+            disabled={!!actionLoading}
+            onClick={async () => {
+              setActionLoading('delete');
+              try {
+                await onDeleteReferral(referral.id);
+              } finally {
+                setActionLoading(null);
+              }
+            }}
+            className="bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl px-5 flex items-center justify-center cursor-pointer"
           >
-
-            <Trash2 size={18} />
-
+            {actionLoading === 'delete' ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}
           </button>
 
         </div>

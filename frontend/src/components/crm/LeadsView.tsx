@@ -4,7 +4,7 @@ import AssignConfirmModal from './AssignConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect } from 'react';
 
-import { Trash2, X, Plus, Pencil, User, ChevronDown } from 'lucide-react';
+import { Trash2, X, Plus, Pencil, User, ChevronDown, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import DeleteConfirmModal from './DeleteConfirmModal';
 
@@ -103,6 +103,9 @@ export default function LeadsView({
     userName: ''
   });
   const [assignLoading, setAssignLoading] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [updateLoading, setUpdateLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [convertForm, setConvertForm] = useState({
     dealValue: '15000'
@@ -180,20 +183,26 @@ export default function LeadsView({
     if (!validateLeadForm()) {
       return;
     }
-    await onCreateLead(leadForm);
-    setLeadForm({
-      contactName: '',
-      company: '',
-      email: '',
-      phone: '',
-      linkedinId: '',
-      source: 'Website',
-      serviceType: '',
-      category: '',
-      assignedUser: user?.name || '',
-      assignedUserId: user?.id || '',
-      dealValue: '0'
-    });
+    setCreateLoading(true);
+    try {
+      await onCreateLead(leadForm);
+      setLeadForm({
+        contactName: '',
+        company: '',
+        email: '',
+        phone: '',
+        linkedinId: '',
+        source: 'Website',
+        serviceType: '',
+        category: '',
+        assignedUser: user?.name || '',
+        assignedUserId: user?.id || '',
+        dealValue: '0'
+      });
+      setShowLeadCreateModal(false);
+    } finally {
+      setCreateLoading(false);
+    }
   };
 
   const handleConvertSubmit = (e: React.FormEvent) => {
@@ -574,13 +583,26 @@ export default function LeadsView({
                 </div>
                 <div className="border-t border-border-crm pt-4 flex gap-2 shrink-0">
                   <button
-                    onClick={() => {
-                      onUpdateLead(selectedLead.id, selectedLead);
-                      setShowLeadDrawer(false);
+                    disabled={updateLoading}
+                    onClick={async () => {
+                      setUpdateLoading(true);
+                      try {
+                        await onUpdateLead(selectedLead.id, selectedLead);
+                        setShowLeadDrawer(false);
+                      } finally {
+                        setUpdateLoading(false);
+                      }
                     }}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl cursor-pointer font-semibold"
+                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white py-2.5 rounded-xl cursor-pointer font-semibold flex items-center justify-center gap-2"
                   >
-                    Save Changes
+                    {updateLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      "Save Changes"
+                    )}
                   </button>
                 </div>
               </div>
@@ -731,10 +753,17 @@ export default function LeadsView({
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 bg-primary hover:bg-primary-hover text-white rounded-xl py-2.5 font-semibold shadow cursor-pointer"
+                      disabled={createLoading}
+                      className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2.5 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                     >
-                      Save Lead
-
+                      {createLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Saving...</span>
+                        </>
+                      ) : (
+                        "Save Lead"
+                      )}
                     </button>
                   </div>
                 </form>
@@ -760,10 +789,16 @@ export default function LeadsView({
         onClose={() => setLeadToDelete(null)}
         title="Delete lead?"
         itemName={leadToDelete?.customerName || leadToDelete?.contactName}
-        onConfirm={() => {
+        loading={deleteLoading}
+        onConfirm={async () => {
           if (leadToDelete) {
-            onDeleteLead(leadToDelete.id);
-            setLeadToDelete(null);
+            setDeleteLoading(true);
+            try {
+              await onDeleteLead(leadToDelete.id);
+              setLeadToDelete(null);
+            } finally {
+              setDeleteLoading(false);
+            }
           }
         }}
       />

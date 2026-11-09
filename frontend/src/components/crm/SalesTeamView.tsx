@@ -10,7 +10,7 @@ import {
   Users, Plus, Shield, Trash2, X, BarChart3, 
   TrendingUp, CheckCircle, AlertCircle, FileText, 
   Calendar, Phone, Mail, Award, Briefcase, ListCollapse,
-  ChevronDown, Upload, Download, Star
+  ChevronDown, Upload, Download, Star, Loader2
 } from 'lucide-react';
 import api from '@/services/api';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -57,6 +57,7 @@ export default function SalesTeamView() {
   const [teams, setTeams] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<'performance' | 'leads' | 'opportunities' | 'activities'>('performance');
@@ -639,6 +640,7 @@ export default function SalesTeamView() {
 
   const confirmDeleteTeam = async () => {
     if (!teamToDeleteId) return;
+    setDeleteLoading(true);
     try {
       await api.delete(`/salesteam/${teamToDeleteId}`);
       crm.addToast('success', 'Sales team deleted');
@@ -650,6 +652,7 @@ export default function SalesTeamView() {
     } catch (err) {
       crm.addToast('error', 'Failed to delete sales team');
     } finally {
+      setDeleteLoading(false);
       setTeamToDeleteId(null);
     }
   };
@@ -1930,7 +1933,7 @@ export default function SalesTeamView() {
               >
                 {submitting ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     Creating...
                   </>
                 ) : (
@@ -2021,6 +2024,7 @@ export default function SalesTeamView() {
         onClose={() => setTeamToDeleteId(null)}
         title="Delete sales team?"
         description="All team members will be unassigned from this team."
+        loading={deleteLoading}
         onConfirm={confirmDeleteTeam}
       />
     
