@@ -150,7 +150,18 @@ const organizationId =
       const data = response.data;
 
       if (data.success) {
-        crm.addToast('success', data.message || 'Leads imported successfully!');
+        const importedCount = data.summary?.imported ?? data.leadsCount ?? data.leads?.length ?? 0;
+        const duplicateCount = data.summary?.duplicatesSkipped ?? 0;
+
+        let toastMessage = data.message;
+        if (!toastMessage || toastMessage === 'Lead import completed successfully') {
+          toastMessage = `${importedCount} ${importedCount === 1 ? 'lead' : 'leads'} successfully uploaded`;
+          if (duplicateCount > 0) {
+            toastMessage += ` and ${duplicateCount} ${duplicateCount === 1 ? 'lead is' : 'leads are'} duplicate`;
+          }
+        }
+
+        crm.addToast(importedCount > 0 ? 'success' : 'info', toastMessage);
         await crm.loadCRMData();
       } else {
         crm.addToast('error', data.message || 'Failed to import CSV leads.');

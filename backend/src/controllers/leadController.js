@@ -671,9 +671,15 @@ const importLeads = async (req, res) => {
     }
 
     // 6. Return import summary
+    const importedCount = createdLeads.length;
+    let message = `${importedCount} ${importedCount === 1 ? 'lead' : 'leads'} successfully uploaded`;
+    if (duplicatesSkipped > 0) {
+      message += ` and ${duplicatesSkipped} ${duplicatesSkipped === 1 ? 'lead is' : 'leads are'} duplicate`;
+    }
+
     return res.status(200).json({
       success: true,
-      message: "Lead import completed successfully",
+      message,
 
       summary: {
         totalUploaded: results.length,
