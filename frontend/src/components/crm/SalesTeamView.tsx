@@ -4,6 +4,7 @@ import AssignConfirmModal from './AssignConfirmModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import CustomDropdown from './CustomDropdown';
 import { useCRM } from '@/context/CRMContext';
 import { 
   Users, Plus, Shield, Trash2, X, BarChart3, 
@@ -826,19 +827,20 @@ export default function SalesTeamView() {
           {/* Team Dropdown */}
           <div className="flex items-center justify-start gap-2 w-full lg:w-auto">
             <span className="text-xs font-bold text-txt-secondary uppercase tracking-wider shrink-0">Team:</span>
-            <select
+            <CustomDropdown
               value={selectedTeam?.id || 'all'}
-              onChange={(e) => {
+              onChange={(val) => {
                 setSelectedUserId('');
-                handleTeamSelectChange(e.target.value);
+                handleTeamSelectChange(val);
               }}
-              className="border border-border-crm rounded-xl px-3 py-1.5 text-xs bg-bg-main text-txt-primary font-bold focus:outline-none flex-1 sm:flex-none max-w-[240px] sm:max-w-none w-full sm:w-auto cursor-pointer"
-            >
-              <option value="all">🌍 All Teams</option>
-              {teams.map(t => (
-                <option key={t.id} value={t.id}>👥 {t.name}</option>
-              ))}
-            </select>
+              options={[
+                { value: 'all', label: '🌍 All Teams' },
+                ...teams.map(t => ({ value: t.id, label: `👥 ${t.name}` }))
+              ]}
+              variant="card"
+              size="sm"
+              className="flex-1 sm:flex-none min-w-[190px]"
+            />
           </div>
 
           {/* User Search & Dropdown Selector */}
@@ -852,10 +854,9 @@ export default function SalesTeamView() {
                 onChange={e => handleUserSearchInput(e.target.value)}
                 className="flex-1 lg:flex-none w-full lg:w-36 border border-border-crm rounded-xl px-2.5 py-1 text-[11px] bg-bg-main text-txt-primary focus:outline-none focus:border-primary"
               />
-              <select
+              <CustomDropdown
                 value={selectedUserId}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(val) => {
                   setSelectedUserId(val);
                   if (val) {
                     setSelectedTeam(null);
@@ -863,13 +864,15 @@ export default function SalesTeamView() {
                     if (found) setUserSearchQuery(found.name);
                   }
                 }}
-                className="flex-1 lg:flex-none w-full lg:w-auto border border-border-crm rounded-xl px-3 py-1.5 text-xs bg-bg-main text-txt-primary font-bold focus:outline-none max-w-[200px] cursor-pointer"
-              >
-                <option value="">👤 Select User</option>
-                {filteredUsersList.map(u => (
-                  <option key={u.id} value={u.id}>{u.name} ({u.role || 'User'})</option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: '👤 Select User' },
+                  ...filteredUsersList.map(u => ({ value: u.id, label: `${u.name} (${u.role || 'User'})` }))
+                ]}
+                placeholder="👤 Select User"
+                variant="card"
+                size="sm"
+                className="flex-1 lg:flex-none min-w-[190px]"
+              />
               {(selectedUserId || userSearchQuery) && (
                 <button
                   onClick={() => {
@@ -987,26 +990,26 @@ export default function SalesTeamView() {
                 {/* Filter tabs & Sub-filters */}
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   {userFinFilter === 'year' && (
-                    <select
+                    <CustomDropdown
                       value={userFinYearRange || defaultYearRange}
-                      onChange={(e) => setUserFinYearRange(e.target.value)}
-                      className="text-[9px] font-extrabold py-0.5 px-1 rounded-md bg-card border border-border-crm text-txt-primary focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-                    >
-                      {yearRangeOptions.map(r => (
-                        <option key={r.value} value={r.value}>{r.label}</option>
-                      ))}
-                    </select>
+                      onChange={(val: string) => setUserFinYearRange(val)}
+                      options={yearRangeOptions}
+                      variant="card"
+                      size="xs"
+                    />
                   )}
 
                   {userFinFilter === 'month' && (
-                    <select
+                    <CustomDropdown
                       value={userFinMonthRange}
-                      onChange={(e) => setUserFinMonthRange(e.target.value as any)}
-                      className="text-[9px] font-extrabold py-0.5 px-1 rounded-md bg-card border border-border-crm text-txt-primary focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-                    >
-                      <option value="jan-jun">Jan - Jun</option>
-                      <option value="jul-dec">Jul - Dec</option>
-                    </select>
+                      onChange={(val: any) => setUserFinMonthRange(val)}
+                      options={[
+                        { value: 'jan-jun', label: 'Jan - Jun' },
+                        { value: 'jul-dec', label: 'Jul - Dec' }
+                      ]}
+                      variant="card"
+                      size="xs"
+                    />
                   )}
 
                   {userFinFilter === 'week' && (
@@ -1395,23 +1398,19 @@ export default function SalesTeamView() {
                             </span>
                             <div className="flex items-center whitespace-nowrap">
                               <span className="font-semibold text-txt-secondary text-[11px] mr-2">Assign:</span>
-                              <div className="relative flex items-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg border border-border-crm/30 transition shadow-sm cursor-pointer pl-2.5 pr-7 py-1">
-                                <Users className="w-3.5 h-3.5 text-primary mr-1.5 shrink-0" />
-                                <select
-                                  className="bg-transparent text-txt-primary focus:outline-none text-[11px] font-bold cursor-pointer appearance-none pr-1 outline-none"
-                                  value=""
-                                  onChange={(e) => handleBulkAssignTeamLeads(e.target.value)}
-                                >
-                                  <option value="" disabled>Select member...</option>
-                                  {selectedTeam.leader && (
-                                    <option value={selectedTeam.leader.id}>{selectedTeam.leader.name} (Leader)</option>
-                                  )}
-                                  {(selectedTeam.members || []).map((m: any) => (
-                                    <option key={m.id} value={m.id}>{m.name}</option>
-                                  ))}
-                                </select>
-                                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
-                              </div>
+                              <CustomDropdown
+                                value=""
+                                onChange={(val) => handleBulkAssignTeamLeads(val)}
+                                options={[
+                                  ...(selectedTeam.leader ? [{ value: selectedTeam.leader.id, label: `${selectedTeam.leader.name} (Leader)` }] : []),
+                                  ...(selectedTeam.members || []).map((m: any) => ({ value: m.id, label: m.name }))
+                                ]}
+                                placeholder="Select member..."
+                                icon={<Users className="w-3.5 h-3.5 text-white/90" />}
+                                variant="primary"
+                                size="sm"
+                                className="min-w-[170px]"
+                              />
                             </div>
                           </div>
                         )}
@@ -1474,35 +1473,29 @@ export default function SalesTeamView() {
                                         {(lead.assignedUser || 'U').charAt(0).toUpperCase()}
                                       </div>
                                       {selectedTeam && (
-                                        <div className="relative inline-flex items-center bg-slate-50 dark:bg-slate-900 border border-border-crm/30 rounded-lg pl-2 pr-6 py-0.5 cursor-pointer">
-                                          <select
-                                            className="bg-transparent text-txt-primary focus:outline-none text-[10px] font-semibold cursor-pointer appearance-none pr-1 outline-none"
-                                            value={lead.assignedUserId || ''}
-                                            onChange={async (e) => {
-                                              const newId = e.target.value;
-                                              let newName = 'Unassigned';
-                                              if (selectedTeam.leader?.id === newId) {
-                                                newName = selectedTeam.leader.name;
-                                              } else {
-                                                const memberObj = (selectedTeam.members || []).find((m: any) => m.id === newId);
-                                                if (memberObj) newName = memberObj.name;
-                                              }
-                                              await crm.handleUpdateLeadFromView(lead.id, {
-                                                assignedUserId: newId || null,
-                                                assignedUser: newName
-                                              });
-                                            }}
-                                          >
-                                            <option value="">Unassigned</option>
-                                            {selectedTeam.leader && (
-                                              <option value={selectedTeam.leader.id}>{selectedTeam.leader.name} (Leader)</option>
-                                            )}
-                                            {(selectedTeam.members || []).map((m: any) => (
-                                              <option key={m.id} value={m.id}>{m.name}</option>
-                                            ))}
-                                          </select>
-                                          <ChevronDown className="w-2 h-2 text-slate-400 absolute right-1.5 pointer-events-none" />
-                                        </div>
+                                        <CustomDropdown
+                                          value={lead.assignedUserId || ''}
+                                          onChange={async (val: string) => {
+                                            let newName = 'Unassigned';
+                                            if (selectedTeam.leader?.id === val) {
+                                              newName = selectedTeam.leader.name;
+                                            } else {
+                                              const memberObj = (selectedTeam.members || []).find((m: any) => m.id === val);
+                                              if (memberObj) newName = memberObj.name;
+                                            }
+                                            await crm.handleUpdateLeadFromView(lead.id, {
+                                              assignedUserId: val || null,
+                                              assignedUser: newName
+                                            });
+                                          }}
+                                          options={[
+                                            { value: '', label: 'Unassigned' },
+                                            ...(selectedTeam.leader ? [{ value: selectedTeam.leader.id, label: `${selectedTeam.leader.name} (Leader)` }] : []),
+                                            ...(selectedTeam.members || []).map((m: any) => ({ value: m.id, label: m.name }))
+                                          ]}
+                                          variant="card"
+                                          size="xs"
+                                        />
                                       )}
                                     </div>
                                   </td>
@@ -1523,19 +1516,16 @@ export default function SalesTeamView() {
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border-crm text-xs text-txt-secondary select-none">
                           <div className="flex items-center gap-2">
                             <span>Rows per page:</span>
-                            <select
+                            <CustomDropdown
                               value={leadsPageSize}
-                              onChange={(e) => {
-                                setLeadsPageSize(Number(e.target.value));
+                              onChange={(val) => {
+                                setLeadsPageSize(Number(val));
                                 setLeadsPage(1);
                               }}
-                              className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
-                            >
-                              <option value={10}>10</option>
-                              <option value={25}>25</option>
-                              <option value={50}>50</option>
-                              <option value={100}>100</option>
-                            </select>
+                              options={[10, 25, 50, 100]}
+                              variant="card"
+                              size="xs"
+                            />
                             <span>
                               Showing {(leadsPage - 1) * leadsPageSize + 1} - {Math.min(leadsPage * leadsPageSize, totalTeamLeads)} of {totalTeamLeads} leads
                             </span>
@@ -1586,34 +1576,29 @@ export default function SalesTeamView() {
                             </span>
                             <div className="flex items-center whitespace-nowrap">
                               <span className="font-semibold text-txt-secondary text-[11px] mr-2">Assign:</span>
-                              <div className="relative flex items-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg border border-border-crm/30 transition shadow-sm cursor-pointer pl-2.5 pr-7 py-1">
-                                <Users className="w-3.5 h-3.5 text-primary mr-1.5 shrink-0" />
-                                <select
-                                  className="bg-transparent text-txt-primary focus:outline-none text-[11px] font-bold cursor-pointer appearance-none pr-1 outline-none"
-                                  value=""
-                                  onChange={async (e) => {
-                                    const newId = e.target.value;
-                                    let newName = 'Unassigned';
-                                    if (selectedTeam.leader?.id === newId) {
-                                      newName = selectedTeam.leader.name;
-                                    } else {
-                                      const memberObj = (selectedTeam.members || []).find((m: any) => m.id === newId);
-                                      if (memberObj) newName = memberObj.name;
-                                    }
-                                    await crm.handleBulkAssignOpportunities(selectedTeamOppIds, newId, newName);
-                                    setSelectedTeamOppIds([]);
-                                  }}
-                                >
-                                  <option value="" disabled>Select member...</option>
-                                  {selectedTeam.leader && (
-                                    <option value={selectedTeam.leader.id}>{selectedTeam.leader.name} (Leader)</option>
-                                  )}
-                                  {(selectedTeam.members || []).map((m: any) => (
-                                    <option key={m.id} value={m.id}>{m.name}</option>
-                                  ))}
-                                </select>
-                                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
-                              </div>
+                              <CustomDropdown
+                                value=""
+                                onChange={async (newId) => {
+                                  let newName = 'Unassigned';
+                                  if (selectedTeam.leader?.id === newId) {
+                                    newName = selectedTeam.leader.name;
+                                  } else {
+                                    const memberObj = (selectedTeam.members || []).find((m: any) => m.id === newId);
+                                    if (memberObj) newName = memberObj.name;
+                                  }
+                                  await crm.handleBulkAssignOpportunities(selectedTeamOppIds, newId, newName);
+                                  setSelectedTeamOppIds([]);
+                                }}
+                                options={[
+                                  ...(selectedTeam.leader ? [{ value: selectedTeam.leader.id, label: `${selectedTeam.leader.name} (Leader)` }] : []),
+                                  ...(selectedTeam.members || []).map((m: any) => ({ value: m.id, label: m.name }))
+                                ]}
+                                placeholder="Select member..."
+                                icon={<Users className="w-3.5 h-3.5 text-white/90" />}
+                                variant="primary"
+                                size="sm"
+                                className="min-w-[170px]"
+                              />
                             </div>
                           </div>
                         )}
@@ -1692,35 +1677,29 @@ export default function SalesTeamView() {
                                         {(opp.assignedSalesperson || 'U').charAt(0).toUpperCase()}
                                       </div>
                                       {selectedTeam && (
-                                        <div className="relative inline-flex items-center bg-slate-50 dark:bg-slate-900 border border-border-crm/30 rounded-lg pl-2 pr-6 py-0.5 cursor-pointer">
-                                          <select
-                                            className="bg-transparent text-txt-primary focus:outline-none text-[10px] font-semibold cursor-pointer appearance-none pr-1 outline-none"
-                                            value={opp.assignedSalespersonId || ''}
-                                            onChange={async (e) => {
-                                              const newId = e.target.value;
-                                              let newName = 'Unassigned';
-                                              if (selectedTeam.leader?.id === newId) {
-                                                newName = selectedTeam.leader.name;
-                                              } else {
-                                                const memberObj = (selectedTeam.members || []).find((m: any) => m.id === newId);
-                                                if (memberObj) newName = memberObj.name;
-                                              }
-                                              await crm.handleUpdateOpportunity(opp.id, {
-                                                assignedSalespersonId: newId || null,
-                                                assignedSalesperson: newName
-                                              });
-                                            }}
-                                          >
-                                            <option value="">Unassigned</option>
-                                            {selectedTeam.leader && (
-                                              <option value={selectedTeam.leader.id}>{selectedTeam.leader.name} (Leader)</option>
-                                            )}
-                                            {(selectedTeam.members || []).map((m: any) => (
-                                              <option key={m.id} value={m.id}>{m.name}</option>
-                                            ))}
-                                          </select>
-                                          <ChevronDown className="w-2 h-2 text-slate-400 absolute right-1.5 pointer-events-none" />
-                                        </div>
+                                        <CustomDropdown
+                                          value={opp.assignedSalespersonId || ''}
+                                          onChange={async (val: string) => {
+                                            let newName = 'Unassigned';
+                                            if (selectedTeam.leader?.id === val) {
+                                              newName = selectedTeam.leader.name;
+                                            } else {
+                                              const memberObj = (selectedTeam.members || []).find((m: any) => m.id === val);
+                                              if (memberObj) newName = memberObj.name;
+                                            }
+                                            await crm.handleUpdateOpportunity(opp.id, {
+                                              assignedSalespersonId: val || null,
+                                              assignedSalesperson: newName
+                                            });
+                                          }}
+                                          options={[
+                                            { value: '', label: 'Unassigned' },
+                                            ...(selectedTeam.leader ? [{ value: selectedTeam.leader.id, label: `${selectedTeam.leader.name} (Leader)` }] : []),
+                                            ...(selectedTeam.members || []).map((m: any) => ({ value: m.id, label: m.name }))
+                                          ]}
+                                          variant="card"
+                                          size="xs"
+                                        />
                                       )}
                                     </div>
                                   </td>
@@ -1746,19 +1725,16 @@ export default function SalesTeamView() {
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border-crm text-xs text-txt-secondary select-none">
                           <div className="flex items-center gap-2">
                             <span>Rows per page:</span>
-                            <select
+                            <CustomDropdown
                               value={oppsPageSize}
-                              onChange={(e) => {
-                                setOppsPageSize(Number(e.target.value));
+                              onChange={(val) => {
+                                setOppsPageSize(Number(val));
                                 setOppsPage(1);
                               }}
-                              className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
-                            >
-                              <option value={10}>10</option>
-                              <option value={25}>25</option>
-                              <option value={50}>50</option>
-                              <option value={100}>100</option>
-                            </select>
+                              options={[10, 25, 50, 100]}
+                              variant="card"
+                              size="xs"
+                            />
                             <span>
                               Showing {(oppsPage - 1) * oppsPageSize + 1} - {Math.min(oppsPage * oppsPageSize, totalOpps)} of {totalOpps} opportunities
                             </span>
@@ -1873,32 +1849,36 @@ export default function SalesTeamView() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-txt-secondary mb-1">Team Category routing</label>
-                <select
-                  className="w-full border border-border-crm rounded-xl px-3.5 py-1.5 text-xs text-txt-primary bg-card focus:outline-none focus:border-indigo-500"
+                <CustomDropdown
                   value={teamForm.category}
-                  onChange={e => setTeamForm({ ...teamForm, category: e.target.value })}
-                >
-                  <option value="">Select Category...</option>
-                  {crm.categories.map((c: string) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+                  onChange={val => setTeamForm({ ...teamForm, category: val })}
+                  options={[
+                    { value: '', label: 'Select Category...' },
+                    ...crm.categories.map((c: string) => ({ value: c, label: c }))
+                  ]}
+                  placeholder="Select Category..."
+                  variant="card"
+                  size="sm"
+                  className="w-full"
+                />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-txt-secondary mb-1">Team Leader (Admin/CRM Manager)</label>
-                <select
-                  className="w-full border border-border-crm rounded-xl px-3.5 py-1.5 text-xs text-txt-primary bg-card focus:outline-none focus:border-indigo-500"
+                <CustomDropdown
                   value={teamForm.leaderId}
-                  onChange={e => setTeamForm({ ...teamForm, leaderId: e.target.value })}
-                >
-                  <option value="">Select Leader...</option>
-                  {crm.settingsUsers
-                    .filter((u: any) => u.role === 'Admin' || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN')
-                    .map((u: any) => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                </select>
+                  onChange={val => setTeamForm({ ...teamForm, leaderId: val })}
+                  options={[
+                    { value: '', label: 'Select Leader...' },
+                    ...crm.settingsUsers
+                      .filter((u: any) => u.role === 'Admin' || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN')
+                      .map((u: any) => ({ value: u.id, label: u.name }))
+                  ]}
+                  placeholder="Select Leader..."
+                  variant="card"
+                  size="sm"
+                  className="w-full"
+                />
               </div>
 
               {/* Members checklist */}

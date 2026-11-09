@@ -1,6 +1,7 @@
 "use client";
 
 import AssignConfirmModal from './AssignConfirmModal';
+import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect } from 'react';
 
 import { Trash2, X, Plus, Pencil, User, ChevronDown } from 'lucide-react';
@@ -224,20 +225,16 @@ export default function LeadsView({
             </span>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <span className="font-semibold text-txt-secondary text-[11px] mr-2">Assign to Salesperson:</span>
-              <div className="relative flex items-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg border border-border-crm/30 transition shadow-sm cursor-pointer pl-2.5 pr-7 py-1.5 w-full sm:w-auto">
-                <User className="w-3.5 h-3.5 text-primary mr-1.5 shrink-0" />
-                <select
-                  className="bg-transparent text-txt-primary focus:outline-none text-[11px] font-bold cursor-pointer appearance-none pr-1 outline-none w-full"
-                  value=""
-                  onChange={(e) => handleBulkAssign(e.target.value)}
-                >
-                  <option value="" disabled>Select salesperson...</option>
-                  {salespersonsList.map((u: any) => (
-                    <option key={u.id} value={u.id}>{u.name}</option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
-              </div>
+              <CustomDropdown
+                value=""
+                onChange={(val) => handleBulkAssign(val)}
+                options={salespersonsList.map((u: any) => ({ value: u.id, label: u.name }))}
+                placeholder="Select salesperson..."
+                icon={<User className="w-3.5 h-3.5 text-white/90" />}
+                variant="primary"
+                size="sm"
+                className="w-full sm:w-auto min-w-[210px]"
+              />
             </div>
           </div>
         </div>
@@ -362,16 +359,13 @@ export default function LeadsView({
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3 border-t border-border-crm bg-bg-main text-xs text-txt-secondary select-none">
             <div className="flex items-center gap-2">
               <span>Rows per page:</span>
-              <select
+              <CustomDropdown
                 value={pagination.limit}
-                onChange={(e) => onPageChange(1, Number(e.target.value))}
-                className="bg-card border border-border-crm rounded-lg px-2 py-1 text-txt-primary focus:outline-none cursor-pointer"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
+                onChange={(val) => onPageChange(1, Number(val))}
+                options={[10, 25, 50, 100]}
+                variant="card"
+                size="xs"
+              />
               <span>
                 Showing {pagination.totalCount === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.totalCount)} of {pagination.totalCount} leads
               </span>
@@ -497,62 +491,68 @@ export default function LeadsView({
                     <div>
                       <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Representative</p>
                       {isAdmin ? (
-                        <select
-                          className="border border-border-crm rounded-lg px-2.5 py-1 text-xs text-txt-primary bg-card focus:outline-none w-full font-medium"
+                        <CustomDropdown
                           value={selectedLead.assignedUserId || ''}
-                          onChange={(e) => {
-                            const newId = e.target.value;
-                            const foundUser = settingsUsers.find((u: any) => u.id === newId);
+                          onChange={(val: string) => {
+                            const foundUser = settingsUsers.find((u: any) => u.id === val);
                             setSelectedLead({
                               ...selectedLead,
-                              assignedUserId: newId || null,
+                              assignedUserId: val || null,
                               assignedUser: foundUser ? foundUser.name : 'Unassigned'
                             });
                           }}
-                        >
-                          <option value="">Unassigned</option>
-                          {salespersonsList.map((u: any) => (
-                            <option key={u.id} value={u.id}>{u.name}</option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: '', label: 'Unassigned' },
+                            ...salespersonsList.map((u: any) => ({ value: u.id, label: u.name }))
+                          ]}
+                          variant="card"
+                          size="sm"
+                          className="w-full"
+                        />
                       ) : (
                         <p className="font-medium text-txt-primary mt-0.5">{selectedLead.assignedUser || 'Unassigned'}</p>
                       )}
                     </div>
                     <div>
                       <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Category</p>
-                      <select
-                        className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
+                      <CustomDropdown
                         value={selectedLead.category || ''}
-                        onChange={(e) =>
+                        onChange={(val: string) =>
                           setSelectedLead({
                             ...selectedLead,
-                            category: e.target.value
+                            category: val
                           })
                         }
-                      >
-                        <option value="">Select Category</option>
-                        {categories.map((c: string) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: '', label: 'Select Category' },
+                          ...categories.map((c: string) => ({ value: c, label: c }))
+                        ]}
+                        placeholder="Select Category"
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
                     </div>
                     <div>
                       <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Service Type</p>
-                      <select
-                        className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
+                      <CustomDropdown
                         value={selectedLead.serviceType || ''}
-                        onChange={(e) =>
+                        onChange={(val: string) =>
                           setSelectedLead({
                             ...selectedLead,
-                            serviceType: e.target.value
+                            serviceType: val
                           })
                         }
-                      >
-                        <option value="">Select Service Type</option>
-                        <option value="Service Based">Service Based</option>
-                        <option value="Product Based">Product Based</option>
-                      </select>
+                        options={[
+                          { value: '', label: 'Select Service Type' },
+                          { value: 'Service Based', label: 'Service Based' },
+                          { value: 'Product Based', label: 'Product Based' }
+                        ]}
+                        placeholder="Select Service Type"
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
                     </div>
                     <div>
                       <p className="text-slate-400 font-semibold uppercase text-[10px]">Deal Value (₹)</p>
@@ -662,26 +662,34 @@ export default function LeadsView({
                   </div>
                   <div>
                     <label className="block text-slate-400 font-semibold mb-1">Category</label>
-                    <select
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                    <CustomDropdown
                       value={leadForm.category}
-                      onChange={e => setLeadForm({ ...leadForm, category: e.target.value })}
-                    >
-                      <option value="">Select Category</option>
-                      {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                      onChange={val => setLeadForm({ ...leadForm, category: val })}
+                      options={[
+                        { value: '', label: 'Select Category' },
+                        ...categories.map(c => ({ value: c, label: c }))
+                      ]}
+                      placeholder="Select Category"
+                      variant="card"
+                      size="md"
+                      className="w-full"
+                    />
                   </div>
                   <div>
                     <label className="block text-slate-400 font-semibold mb-1">Service Type</label>
-                    <select
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                    <CustomDropdown
                       value={leadForm.serviceType}
-                      onChange={e => setLeadForm({ ...leadForm, serviceType: e.target.value })}
-                    >
-                      <option value="">Select Service Type</option>
-                      <option value="Service Based">Service Based</option>
-                      <option value="Product Based">Product Based</option>
-                    </select>
+                      onChange={val => setLeadForm({ ...leadForm, serviceType: val })}
+                      options={[
+                        { value: '', label: 'Select Service Type' },
+                        { value: 'Service Based', label: 'Service Based' },
+                        { value: 'Product Based', label: 'Product Based' }
+                      ]}
+                      placeholder="Select Service Type"
+                      variant="card"
+                      size="md"
+                      className="w-full"
+                    />
                   </div>
                   <div>
                     <label className="block text-slate-400 font-semibold mb-1">Deal Value (₹)</label>

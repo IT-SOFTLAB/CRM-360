@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import CustomDropdown from "./CustomDropdown";
 import {
   Mail,
   Send,
@@ -1016,23 +1017,19 @@ className="border rounded-xl px-4 py-2"
 
 <div>
   <label className="block text-slate-400 font-semibold mb-1 text-[11px]">Choose Template</label>
-  <select
+  <CustomDropdown
     value={selectedTemplateId}
-    onChange={(e) => handleTemplateChange(e.target.value)}
-    className="w-full border rounded-xl px-4 py-2 bg-white dark:bg-slate-800 text-txt-primary border-slate-200 dark:border-slate-700 focus:outline-none focus:border-primary transition"
-  >
-    <option value="">▼ Select Template</option>
-    <optgroup label="General Templates">
-      {GENERAL_TEMPLATES.map(t => (
-        <option key={t.id} value={t.id}>{t.label}</option>
-      ))}
-    </optgroup>
-    <optgroup label="Category Templates">
-      {categoryTemplates.map(t => (
-        <option key={t.id} value={t.id}>{t.label}</option>
-      ))}
-    </optgroup>
-  </select>
+    onChange={(val: string) => handleTemplateChange(val)}
+    options={[
+      { value: "", label: "Select Template" },
+      ...GENERAL_TEMPLATES.map(t => ({ value: t.id, label: t.label, group: "General Templates" })),
+      ...categoryTemplates.map(t => ({ value: t.id, label: t.label, group: "Category Templates" }))
+    ]}
+    placeholder="Select Template"
+    variant="card"
+    size="md"
+    className="w-full"
+  />
 </div>
 
 <input
@@ -1235,31 +1232,37 @@ Send
             </div>
             <div>
               <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Status</label>
-              <select
+              <CustomDropdown
                 value={filterStatus}
-                onChange={e => setFilterStatus(e.target.value)}
-                className="w-full border rounded-xl px-3 py-1 bg-white text-txt-primary border-slate-200 dark:border-slate-700 focus:outline-none focus:border-primary"
-              >
-                <option value="All">All Statuses</option>
-                <option value="Sent">🟢 Sent</option>
-                <option value="Pending">🟡 Pending</option>
-                <option value="Failed">🔴 Failed</option>
-                <option value="Invalid">❌ Invalid Email</option>
-              </select>
+                onChange={(val: string) => setFilterStatus(val)}
+                options={[
+                  { value: "All", label: "All Statuses" },
+                  { value: "Sent", label: "🟢 Sent" },
+                  { value: "Pending", label: "🟡 Pending" },
+                  { value: "Failed", label: "🔴 Failed" },
+                  { value: "Invalid", label: "❌ Invalid Email" }
+                ]}
+                variant="card"
+                size="sm"
+                className="w-full"
+              />
             </div>
             <div>
               <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Date Range</label>
-              <select
+              <CustomDropdown
                 value={filterDateRange}
-                onChange={e => setFilterDateRange(e.target.value)}
-                className="w-full border rounded-xl px-3 py-1 bg-white text-txt-primary border-slate-200 dark:border-slate-700 focus:outline-none focus:border-primary"
-              >
-                <option value="All">All Time</option>
-                <option value="Today">Today</option>
-                <option value="Yesterday">Yesterday</option>
-                <option value="Last 7 Days">Last 7 Days</option>
-                <option value="Last 30 Days">Last 30 Days</option>
-              </select>
+                onChange={(val: string) => setFilterDateRange(val)}
+                options={[
+                  { value: "All", label: "All Time" },
+                  { value: "Today", label: "Today" },
+                  { value: "Yesterday", label: "Yesterday" },
+                  { value: "Last 7 Days", label: "Last 7 Days" },
+                  { value: "Last 30 Days", label: "Last 30 Days" }
+                ]}
+                variant="card"
+                size="sm"
+                className="w-full"
+              />
             </div>
           </div>
 

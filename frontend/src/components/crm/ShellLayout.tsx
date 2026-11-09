@@ -40,6 +40,7 @@ import { useCRM } from '@/context/CRMContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import api from '@/services/api';
 import ThemeToggle from '@/components/crm/ThemeToggle';
+import CustomDropdown from '@/components/crm/CustomDropdown';
 
 
 
@@ -543,7 +544,7 @@ const tabs = [
                     </button>
 
                     {showNotifications && (
-                      <div className="absolute right-0 mt-2 w-80 bg-card border border-border-crm rounded-xl shadow-lg z-50 text-txt-primary flex flex-col max-h-[480px]">
+                      <div className="absolute right-0 mt-2 w-80 crm-dropdown-card z-50 text-txt-primary flex flex-col max-h-[480px] overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
                         <div className="px-4 py-3 border-b border-border-crm flex items-center justify-between">
                           <span className="font-semibold text-xs text-txt-primary">Notifications</span>
                           {unreadCount > 0 && (
@@ -671,7 +672,7 @@ const tabs = [
                   </button>
 
                   {showNotifications && (
-                    <div className="absolute right-0 mt-2 w-80 bg-card border border-border-crm rounded-xl shadow-lg z-50 text-txt-primary flex flex-col max-h-[480px]">
+                    <div className="absolute right-0 mt-2 w-80 crm-dropdown-card z-50 text-txt-primary flex flex-col max-h-[480px] overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
                       <div className="px-4 py-3 border-b border-border-crm flex items-center justify-between">
                         <span className="font-semibold text-xs text-txt-primary">Notifications</span>
                         {unreadCount > 0 && (
@@ -802,21 +803,21 @@ const tabs = [
                 <div className="grid grid-cols-1 gap-2.5">
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Project Category</label>
-                    <select
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:border-primary text-txt-primary bg-white dark:bg-slate-800"
+                    <CustomDropdown
                       value={crm.activeFilters.category}
-                      onChange={e => crm.setActiveFilters({ ...crm.activeFilters, category: e.target.value })}
-                    >
-                      <option value="">All Categories</option>
-                      {crm.categories.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                      onChange={val => crm.setActiveFilters({ ...crm.activeFilters, category: val })}
+                      options={[{ value: '', label: 'All Categories' }, ...crm.categories.map(c => ({ value: c, label: c }))]}
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Filter by Tag</label>
                     <input
                       type="text"
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-primary text-txt-primary bg-white dark:bg-slate-800"
+                      className="w-full border border-border-crm bg-card rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-primary text-txt-primary shadow-xs font-medium"
                       placeholder="e.g. Retail, Urgent..."
                       value={crm.activeFilters.tag || ''}
                       onChange={e => crm.setActiveFilters({ ...crm.activeFilters, tag: e.target.value })}
@@ -825,43 +826,48 @@ const tabs = [
 
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Service Type</label>
-                    <select
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:border-primary text-txt-primary bg-white dark:bg-slate-800"
+                    <CustomDropdown
                       value={crm.activeFilters.serviceType}
-                      onChange={e => crm.setActiveFilters({ ...crm.activeFilters, serviceType: e.target.value })}
-                    >
-                      <option value="">All Service Types</option>
-                      <option value="Service Based">Service Based</option>
-                      <option value="Product Based">Product Based</option>
-                    </select>
+                      onChange={val => crm.setActiveFilters({ ...crm.activeFilters, serviceType: val })}
+                      options={[
+                        { value: '', label: 'All Service Types' },
+                        { value: 'Service Based', label: 'Service Based' },
+                        { value: 'Product Based', label: 'Product Based' }
+                      ]}
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Assigned Representative</label>
-                    <select
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:border-primary text-txt-primary bg-white dark:bg-slate-800"
+                    <CustomDropdown
                       value={crm.activeFilters.salesperson}
-                      onChange={e => crm.setActiveFilters({ ...crm.activeFilters, salesperson: e.target.value })}
-                    >
-                      <option value="">All Salespeople</option>
-                      {salespersonsList.map((u: any) => (
-                        <option key={u.id} value={u.name}>{u.name}</option>
-                      ))}
-                    </select>
+                      onChange={val => crm.setActiveFilters({ ...crm.activeFilters, salesperson: val })}
+                      options={[
+                        { value: '', label: 'All Salespeople' },
+                        ...salespersonsList.map((u: any) => ({ value: u.name, label: u.name }))
+                      ]}
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-0.5">Sales Team</label>
-                    <select
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:border-primary text-txt-primary bg-white dark:bg-slate-800"
+                    <CustomDropdown
                       value={crm.activeFilters.team}
-                      onChange={e => crm.setActiveFilters({ ...crm.activeFilters, team: e.target.value })}
-                    >
-                      <option value="">All Teams</option>
-                      {navTeams.map((t: any) => (
-                        <option key={t.id} value={t.name}>{t.name}</option>
-                      ))}
-                    </select>
+                      onChange={val => crm.setActiveFilters({ ...crm.activeFilters, team: val })}
+                      options={[
+                        { value: '', label: 'All Teams' },
+                        ...navTeams.map((t: any) => ({ value: t.name, label: t.name }))
+                      ]}
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
                   </div>
                 </div>
               </div>

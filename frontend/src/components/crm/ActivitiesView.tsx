@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
+import CustomDropdown from './CustomDropdown';
 import { Calendar as CalendarIcon, Check, Plus, X, Phone, Mail, Clock, AlertTriangle, Users, ListFilter } from 'lucide-react';
 import api from '@/services/api';
 
@@ -666,16 +667,14 @@ flex-col
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1">Type</label>
-                  <select
-                    className="w-full border border-border-crm bg-card rounded-xl px-3 py-2 text-txt-primary focus:outline-none"
+                  <CustomDropdown
                     value={activityForm.type}
-                    onChange={e => setActivityForm({ ...activityForm, type: e.target.value })}
-                  >
-                    <option value="Meeting">Meeting</option>
-                    <option value="Call">Call</option>
-                    <option value="Email">Email</option>
-                    <option value="Follow-up">Follow-up</option>
-                  </select>
+                    onChange={val => setActivityForm({ ...activityForm, type: val })}
+                    options={['Meeting', 'Call', 'Email', 'Follow-up']}
+                    variant="card"
+                    size="md"
+                    className="w-full"
+                  />
                 </div>
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1">Duration (mins)</label>

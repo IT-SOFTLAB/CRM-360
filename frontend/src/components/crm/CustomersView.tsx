@@ -13,6 +13,7 @@ import { useCRM } from "../../context/CRMContext";
 import { customerService } from "../../services/customer.service";
 import api from "../../services/api";
 import DeleteConfirmModal from './DeleteConfirmModal';
+import CustomDropdown from './CustomDropdown';
 
 const CustomerView = () => {
     const { customers, user, setCustomers, addToast, settingsUsers = [], loadCRMData } = useCRM();
@@ -348,24 +349,24 @@ const CustomerView = () => {
                                             <div>
                                                 <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Salesperson</p>
                                                 {userRole !== 'USER' ? (
-                                                    <select
-                                                        className="w-full border rounded-lg px-3 py-2 text-txt-primary bg-card focus:outline-none text-xs font-semibold"
+                                                    <CustomDropdown
                                                         value={selectedCustomer.assignedSalespersonId || ''}
-                                                        onChange={(e) => {
-                                                            const newId = e.target.value;
-                                                            const foundUser = salespersonsList.find((u: any) => u.id === newId);
+                                                        onChange={(val) => {
+                                                            const foundUser = salespersonsList.find((u: any) => u.id === val);
                                                             setSelectedCustomer({
                                                                 ...selectedCustomer,
-                                                                assignedSalespersonId: newId || null,
+                                                                assignedSalespersonId: val || null,
                                                                 assignedSalesperson: foundUser ? foundUser.name : 'Unassigned'
                                                             });
                                                         }}
-                                                    >
-                                                        <option value="">Unassigned</option>
-                                                        {salespersonsList.map((u: any) => (
-                                                            <option key={u.id} value={u.id}>{u.name}</option>
-                                                        ))}
-                                                    </select>
+                                                        options={[
+                                                            { value: '', label: 'Unassigned' },
+                                                            ...salespersonsList.map((u: any) => ({ value: u.id, label: u.name }))
+                                                        ]}
+                                                        variant="card"
+                                                        size="sm"
+                                                        className="w-full"
+                                                    />
                                                 ) : (
                                                     <p className="font-semibold text-txt-primary mt-1 text-xs">{selectedCustomer.assignedSalesperson || 'Unassigned'}</p>
                                                 )}

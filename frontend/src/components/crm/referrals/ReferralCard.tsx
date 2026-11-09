@@ -1,4 +1,5 @@
 import React from "react";
+import CustomDropdown from "../CustomDropdown";
 import {
   Building2,
   Calendar,
@@ -127,25 +128,17 @@ export default function ReferralCard({
               e.stopPropagation()
             }
           >
-            <select
+            <CustomDropdown
               value={referral.currentStageId}
-              onChange={(e) =>
-                onMoveReferral(
-                  referral.id,
-                  e.target.value
-                )
-              }
-              className="w-full border border-border-crm rounded-xl px-3 py-2 text-xs bg-background"
-            >
-              {(stages ?? []).map((stage) => (
-                <option
-                  key={stage.id}
-                  value={stage.id}
-                >
-                  {stage.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => onMoveReferral(referral.id, val)}
+              options={(stages ?? []).map((stage) => ({
+                value: stage.id,
+                label: stage.name,
+              }))}
+              variant="card"
+              size="sm"
+              className="w-full"
+            />
           </div>
 
           {/* Footer */}

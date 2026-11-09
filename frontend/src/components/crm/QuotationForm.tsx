@@ -4,6 +4,7 @@ import { useCRM } from "../../context/CRMContext";
 import React, { useState, useEffect } from "react";
 import { X, Plus, Trash2, User, MapPin, Calendar, Percent, FileText } from "lucide-react";
 import { quotationService } from "../../services/quotation.service";
+import CustomDropdown from "./CustomDropdown";
  import { productService } from "../../services/product.service";
 interface Props {
   opportunity: any;
@@ -522,24 +523,26 @@ onClose();
                 </div>
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Payment Terms</label>
-                  <select
-                    className="crm-input"
+                  <CustomDropdown
                     value={["Immediate Payment", "15 Days", "30 Days", "45 Days"].includes(form.paymentTerms) ? form.paymentTerms : "Other"}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val: string) => {
                       if (val === "Other") {
                         setForm({ ...form, paymentTerms: "" });
                       } else {
                         setForm({ ...form, paymentTerms: val });
                       }
                     }}
-                  >
-                    <option value="Immediate Payment">Immediate Payment</option>
-                    <option value="15 Days">15 Days</option>
-                    <option value="30 Days">30 Days</option>
-                    <option value="45 Days">45 Days</option>
-                    <option value="Other">Other (Custom)</option>
-                  </select>
+                    options={[
+                      { value: "Immediate Payment", label: "Immediate Payment" },
+                      { value: "15 Days", label: "15 Days" },
+                      { value: "30 Days", label: "30 Days" },
+                      { value: "45 Days", label: "45 Days" },
+                      { value: "Other", label: "Other (Custom)" }
+                    ]}
+                    variant="card"
+                    size="sm"
+                    className="w-full"
+                  />
                   {!["Immediate Payment", "15 Days", "30 Days", "45 Days"].includes(form.paymentTerms) && (
                     <input
                       type="text"
@@ -552,23 +555,25 @@ onClose();
                 </div>
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Currency</label>
-                  <select
-                    className="crm-input"
+                  <CustomDropdown
                     value={["INR", "USD", "EUR"].includes(form.currency) ? form.currency : "Other"}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val: string) => {
                       if (val === "Other") {
                         setForm({ ...form, currency: "" });
                       } else {
                         setForm({ ...form, currency: val });
                       }
                     }}
-                  >
-                    <option value="INR">INR (₹)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="EUR">EUR (€)</option>
-                    <option value="Other">Other (Custom)</option>
-                  </select>
+                    options={[
+                      { value: "INR", label: "INR (₹)" },
+                      { value: "USD", label: "USD ($)" },
+                      { value: "EUR", label: "EUR (€)" },
+                      { value: "Other", label: "Other (Custom)" }
+                    ]}
+                    variant="card"
+                    size="sm"
+                    className="w-full"
+                  />
                   {!["INR", "USD", "EUR"].includes(form.currency) && (
                     <input
                       type="text"
@@ -662,22 +667,18 @@ onClose();
                       <tr key={index} className="hover:bg-slate-50/50">
                         <td className="px-3 py-2 text-center text-slate-400 font-medium">{index + 1}</td>
                        <td className="px-2 py-2">
-  <select
-    required
+  <CustomDropdown
     value={item.productId || ""}
-    onChange={(e) => handleProductChange(index, e.target.value)}
-    className="w-full border rounded-lg px-2.5 py-1 bg-white focus:outline-none focus:border-indigo-400"
-  >
-    <option value="">
-      {loadingProducts ? "Loading products..." : "Select Product"}
-    </option>
-
-    {products.map((product: any) => (
-      <option key={product.id} value={product.id}>
-        {product.name}
-      </option>
-    ))}
-  </select>
+    onChange={(val: string) => handleProductChange(index, val)}
+    options={[
+      { value: "", label: loadingProducts ? "Loading products..." : "Select Product" },
+      ...products.map((product: any) => ({ value: product.id, label: product.name }))
+    ]}
+    placeholder={loadingProducts ? "Loading products..." : "Select Product"}
+    variant="card"
+    size="xs"
+    className="w-full"
+  />
 </td>
                         <td className="px-2 py-2">
                           <input
@@ -720,24 +721,26 @@ onClose();
                           />
                         </td>
                         <td className="px-2 py-2">
-                          <select
+                          <CustomDropdown
                             value={[18, 12, 5, 0].includes(Number(item.tax)) ? Number(item.tax) : "Other"}
-                            onChange={(e) => {
-                              const val = e.target.value;
+                            onChange={(val: any) => {
                               if (val === "Other") {
                                 updateItemField(index, "tax", 28);
                               } else {
                                 updateItemField(index, "tax", Number(val));
                               }
                             }}
-                            className="w-full border rounded-lg px-1 py-1 text-center focus:outline-none focus:border-indigo-400"
-                          >
-                            <option value="18">18%</option>
-                            <option value="12">12%</option>
-                            <option value="5">5%</option>
-                            <option value="0">0%</option>
-                            <option value="Other">Other</option>
-                          </select>
+                            options={[
+                              { value: 18, label: "18%" },
+                              { value: 12, label: "12%" },
+                              { value: 5, label: "5%" },
+                              { value: 0, label: "0%" },
+                              { value: "Other", label: "Other" }
+                            ]}
+                            variant="card"
+                            size="xs"
+                            className="w-full"
+                          />
                           {![18, 12, 5, 0].includes(Number(item.tax)) && (
                             <input
                               type="number"

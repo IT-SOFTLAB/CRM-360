@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useCRM } from "../../context/CRMContext";
 import api from "../../services/api";
+import CustomDropdown from "./CustomDropdown";
 
 const formatCRMRevenue = (val: number) => {
   if (!val) return "₹0";
@@ -1026,26 +1027,26 @@ export default function DashboardView({
                     {/* Filter tabs & Sub-filters (top right) */}
                     <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                       {finFilter === 'year' && (
-                        <select
+                        <CustomDropdown
                           value={finYearRange || defaultYearRange}
-                          onChange={(e) => setFinYearRange(e.target.value)}
-                          className="text-[10px] font-extrabold py-0.5 px-1.5 rounded-md bg-card border border-border-crm text-txt-primary focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-                        >
-                          {yearRangeOptions.map(r => (
-                            <option key={r.value} value={r.value}>{r.label}</option>
-                          ))}
-                        </select>
+                          onChange={(val: string) => setFinYearRange(val)}
+                          options={yearRangeOptions}
+                          variant="card"
+                          size="xs"
+                        />
                       )}
 
                       {finFilter === 'month' && (
-                        <select
+                        <CustomDropdown
                           value={finMonthRange}
-                          onChange={(e) => setFinMonthRange(e.target.value as any)}
-                          className="text-[10px] font-extrabold py-0.5 px-1.5 rounded-md bg-card border border-border-crm text-txt-primary focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-                        >
-                          <option value="jan-jun">Jan - Jun</option>
-                          <option value="jul-dec">Jul - Dec</option>
-                        </select>
+                          onChange={(val: any) => setFinMonthRange(val)}
+                          options={[
+                            { value: 'jan-jun', label: 'Jan - Jun' },
+                            { value: 'jul-dec', label: 'Jul - Dec' }
+                          ]}
+                          variant="card"
+                          size="xs"
+                        />
                       )}
 
                       {finFilter === 'week' && (
@@ -1603,26 +1604,26 @@ export default function DashboardView({
                       {/* Filter tabs & Sub-filters */}
                       <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                         {adminFinFilter === 'year' && (
-                          <select
+                          <CustomDropdown
                             value={adminFinYearRange || defaultYearRange}
-                            onChange={(e) => setAdminFinYearRange(e.target.value)}
-                            className="text-[9px] font-extrabold py-0.5 px-1 rounded-md bg-card border border-border-crm text-txt-primary focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-                          >
-                            {yearRangeOptions.map(r => (
-                              <option key={r.value} value={r.value}>{r.label}</option>
-                            ))}
-                          </select>
+                            onChange={(val: string) => setAdminFinYearRange(val)}
+                            options={yearRangeOptions}
+                            variant="card"
+                            size="xs"
+                          />
                         )}
 
                         {adminFinFilter === 'month' && (
-                          <select
+                          <CustomDropdown
                             value={adminFinMonthRange}
-                            onChange={(e) => setAdminFinMonthRange(e.target.value as any)}
-                            className="text-[9px] font-extrabold py-0.5 px-1 rounded-md bg-card border border-border-crm text-txt-primary focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-                          >
-                            <option value="jan-jun">Jan - Jun</option>
-                            <option value="jul-dec">Jul - Dec</option>
-                          </select>
+                            onChange={(val: any) => setAdminFinMonthRange(val)}
+                            options={[
+                              { value: 'jan-jun', label: 'Jan - Jun' },
+                              { value: 'jul-dec', label: 'Jul - Dec' }
+                            ]}
+                            variant="card"
+                            size="xs"
+                          />
                         )}
 
                         {adminFinFilter === 'week' && (

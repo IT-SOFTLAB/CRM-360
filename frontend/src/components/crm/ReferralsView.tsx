@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import CustomDropdown from "./CustomDropdown";
 import { Check, ChevronRight, Plus } from 'lucide-react';
 import ReferralPipelineBoard from "./referrals/ReferralPipelineBoard";
 import ReferralDetailsDrawer from "./referrals/ReferralDetailsDrawer";
@@ -208,11 +209,9 @@ dashboard?.qualifiedLeads ?? 0
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="block text-slate-400 font-semibold mb-1">Referrer Name (Won Customer)</label>
-                <select
-                  className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none bg-white dark:bg-slate-800"
+                <CustomDropdown
                   value={referralForm.referrerName}
-                  onChange={e => {
-                    const selectedVal = e.target.value;
+                  onChange={(selectedVal: string) => {
                     const oppObj = wonOpportunities.find(o => (o.customerName || o.name || o.contactName) === selectedVal);
                     const cName = oppObj ? (oppObj.customerName || oppObj.name || oppObj.contactName) : selectedVal;
                     const cComp = oppObj ? (oppObj.company || oppObj.companyName || "") : "";
@@ -223,18 +222,22 @@ dashboard?.qualifiedLeads ?? 0
                       referrerCompany: cComp
                     });
                   }}
-                >
-                  <option value="">Select referrer</option>
-                  {wonOpportunities.map((opp: any) => {
-                    const cName = opp.customerName || opp.name || opp.contactName || "Unnamed Client";
-                    const comp = opp.company || opp.companyName;
-                    return (
-                      <option key={opp.id} value={cName}>
-                        {cName}{comp ? ` (${comp})` : ""}
-                      </option>
-                    );
-                  })}
-                </select>
+                  options={[
+                    { value: "", label: "Select referrer" },
+                    ...wonOpportunities.map((opp: any) => {
+                      const cName = opp.customerName || opp.name || opp.contactName || "Unnamed Client";
+                      const comp = opp.company || opp.companyName;
+                      return {
+                        value: cName,
+                        label: `${cName}${comp ? ` (${comp})` : ""}`
+                      };
+                    })
+                  ]}
+                  placeholder="Select referrer"
+                  variant="card"
+                  size="md"
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-slate-400 font-semibold mb-1">Referred Person Name</label>
@@ -297,15 +300,18 @@ dashboard?.qualifiedLeads ?? 0
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1">Reward Type</label>
-                  <select
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none bg-white dark:bg-slate-800"
+                  <CustomDropdown
                     value={referralForm.rewardType}
-                    onChange={e => setReferralForm({ ...referralForm, rewardType: e.target.value })}
-                  >
-                    <option value="Credits">Credits</option>
-                    <option value="Incentives">Cash Incentive</option>
-                    <option value="Discount">Future Discount</option>
-                  </select>
+                    onChange={val => setReferralForm({ ...referralForm, rewardType: val })}
+                    options={[
+                      { value: "Credits", label: "Credits" },
+                      { value: "Incentives", label: "Cash Incentive" },
+                      { value: "Discount", label: "Future Discount" }
+                    ]}
+                    variant="card"
+                    size="md"
+                    className="w-full"
+                  />
                 </div>
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1">Reward Value</label>

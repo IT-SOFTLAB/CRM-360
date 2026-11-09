@@ -1,6 +1,7 @@
 "use client";
 
 import DeleteConfirmModal from './DeleteConfirmModal';
+import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2 } from "lucide-react";
 import api from '@/services/api';
@@ -1163,24 +1164,26 @@ export default function QuotationsView({
                     </div>
                     <div>
                       <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Payment Terms</label>
-                      <select
-                        className="crm-input"
+                      <CustomDropdown
                         value={["Immediate Payment", "15 Days", "30 Days", "45 Days"].includes(quoteForm.paymentTerms) ? quoteForm.paymentTerms : "Other"}
-                        onChange={(e) => {
-                          const val = e.target.value;
+                        onChange={(val: string) => {
                           if (val === "Other") {
                             setQuoteForm({ ...quoteForm, paymentTerms: "" });
                           } else {
                             setQuoteForm({ ...quoteForm, paymentTerms: val });
                           }
                         }}
-                      >
-                        <option value="Immediate Payment">Immediate Payment</option>
-                        <option value="15 Days">15 Days</option>
-                        <option value="30 Days">30 Days</option>
-                        <option value="45 Days">45 Days</option>
-                        <option value="Other">Other (Custom)</option>
-                      </select>
+                        options={[
+                          { value: "Immediate Payment", label: "Immediate Payment" },
+                          { value: "15 Days", label: "15 Days" },
+                          { value: "30 Days", label: "30 Days" },
+                          { value: "45 Days", label: "45 Days" },
+                          { value: "Other", label: "Other (Custom)" }
+                        ]}
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
                       {!["Immediate Payment", "15 Days", "30 Days", "45 Days"].includes(quoteForm.paymentTerms) && (
                         <input
                           type="text"
@@ -1193,23 +1196,25 @@ export default function QuotationsView({
                     </div>
                     <div>
                       <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Currency</label>
-                      <select
-                        className="crm-input"
+                      <CustomDropdown
                         value={["INR", "USD", "EUR"].includes(quoteForm.currency) ? quoteForm.currency : "Other"}
-                        onChange={(e) => {
-                          const val = e.target.value;
+                        onChange={(val: string) => {
                           if (val === "Other") {
                             setQuoteForm({ ...quoteForm, currency: "" });
                           } else {
                             setQuoteForm({ ...quoteForm, currency: val });
                           }
                         }}
-                      >
-                        <option value="INR">INR (₹)</option>
-                        <option value="USD">USD ($)</option>
-                        <option value="EUR">EUR (€)</option>
-                        <option value="Other">Other (Custom)</option>
-                      </select>
+                        options={[
+                          { value: "INR", label: "INR (₹)" },
+                          { value: "USD", label: "USD ($)" },
+                          { value: "EUR", label: "EUR (€)" },
+                          { value: "Other", label: "Other (Custom)" }
+                        ]}
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
                       {!["INR", "USD", "EUR"].includes(quoteForm.currency) && (
                         <input
                           type="text"
@@ -1365,11 +1370,9 @@ export default function QuotationsView({
                               />
                             </td>
                             <td className="px-2 py-2">
-                              <select
-                                className="w-full border rounded-lg px-1 py-1 text-center"
+                              <CustomDropdown
                                 value={[18, 12, 5, 0].includes(Number(item.tax)) ? Number(item.tax) : "Other"}
-                                onChange={(e) => {
-                                  const val = e.target.value;
+                                onChange={(val: any) => {
                                   const copy = [...quoteForm.items];
                                   if (val === "Other") {
                                     copy[index].tax = 28;
@@ -1378,13 +1381,17 @@ export default function QuotationsView({
                                   }
                                   setQuoteForm({ ...quoteForm, items: copy });
                                 }}
-                              >
-                                <option value="18">18%</option>
-                                <option value="12">12%</option>
-                                <option value="5">5%</option>
-                                <option value="0">0%</option>
-                                <option value="Other">Other</option>
-                              </select>
+                                options={[
+                                  { value: 18, label: "18%" },
+                                  { value: 12, label: "12%" },
+                                  { value: 5, label: "5%" },
+                                  { value: 0, label: "0%" },
+                                  { value: "Other", label: "Other" }
+                                ]}
+                                variant="card"
+                                size="xs"
+                                className="w-full"
+                              />
                               {![18, 12, 5, 0].includes(Number(item.tax)) && (
                                 <input
                                   type="number"

@@ -1,6 +1,7 @@
 "use client";
 
 import DeleteConfirmModal from './DeleteConfirmModal';
+import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect } from 'react';
 import { Check, X, Trash2, Plus, Pencil, Eye, EyeOff } from 'lucide-react';
 import { authService } from '@/services/auth.service';
@@ -1141,40 +1142,41 @@ useEffect(() => {
 
               <div>
                 <label className="block text-xs font-semibold text-txt-secondary mb-1">Access Role Scope</label>
-                <select
-                  className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                <CustomDropdown
                   value={inviteForm.role}
-                  onChange={e => {
-                    const newRole = e.target.value;
+                  onChange={newRole => {
                     setInviteForm({
                       ...inviteForm,
                       role: newRole,
                       adminId: newRole === 'ADMIN' ? '' : inviteForm.adminId
                     });
                   }}
-                >
-                  {userRole === 'SUPER_ADMIN' && <option value="ADMIN">CRM Manager (Admin)</option>}
-                  <option value="USER">Sales Executive (User)</option>
-                </select>
+                  options={[
+                    ...(userRole === 'SUPER_ADMIN' ? [{ value: 'ADMIN', label: 'CRM Manager (Admin)' }] : []),
+                    { value: 'USER', label: 'Sales Executive (User)' }
+                  ]}
+                  variant="card"
+                  size="md"
+                  className="w-full"
+                />
               </div>
 
               {userRole === 'SUPER_ADMIN' && inviteForm.role === 'USER' && (
                 <div>
                   <label className="block text-xs font-semibold text-txt-secondary mb-1">Assign Admin</label>
-                  <select
-                    className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                  <CustomDropdown
                     value={inviteForm.adminId}
-                    onChange={e => setInviteForm({ ...inviteForm, adminId: e.target.value })}
-                  >
-                    <option value="">None / Unassigned</option>
-                    {settingsUsers
-                      .filter(u => u.role === 'ADMIN')
-                      .map(adm => (
-                        <option key={adm.id} value={adm.id}>
-                          {adm.name} ({adm.email})
-                        </option>
-                      ))}
-                  </select>
+                    onChange={val => setInviteForm({ ...inviteForm, adminId: val })}
+                    options={[
+                      { value: '', label: 'None / Unassigned' },
+                      ...settingsUsers
+                        .filter(u => u.role === 'ADMIN')
+                        .map(adm => ({ value: adm.id, label: `${adm.name} (${adm.email})` }))
+                    ]}
+                    variant="card"
+                    size="md"
+                    className="w-full"
+                  />
                 </div>
               )}
 
@@ -1231,55 +1233,59 @@ useEffect(() => {
 
               <div>
                 <label className="block text-xs font-semibold text-txt-secondary mb-1">Access Role Scope</label>
-                <select
-                  className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                <CustomDropdown
                   value={editForm.role}
-                  onChange={e => {
-                    const newRole = e.target.value;
+                  onChange={newRole => {
                     setEditForm({
                       ...editForm,
                       role: newRole,
                       adminId: newRole === 'ADMIN' ? '' : editForm.adminId
                     });
                   }}
+                  options={[
+                    ...(editForm.role === 'SUPER_ADMIN' ? [{ value: 'SUPER_ADMIN', label: 'Super Admin' }] : []),
+                    { value: 'ADMIN', label: 'CRM Manager (Admin)' },
+                    { value: 'USER', label: 'Sales Executive (User)' }
+                  ]}
                   disabled={editForm.id === user?.id}
-                >
-                  {editForm.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Admin</option>}
-                  <option value="ADMIN">CRM Manager (Admin)</option>
-                  <option value="USER">Sales Executive (User)</option>
-                </select>
+                  variant="card"
+                  size="md"
+                  className="w-full"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-txt-secondary mb-1">Account Status</label>
-                <select
-                  className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                <CustomDropdown
                   value={editForm.status}
-                  onChange={e => setEditForm({ ...editForm, status: e.target.value })}
+                  onChange={val => setEditForm({ ...editForm, status: val })}
+                  options={[
+                    { value: 'Active', label: 'Active' },
+                    { value: 'Inactive', label: 'Inactive (Deactivated)' }
+                  ]}
                   disabled={editForm.id === user?.id}
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive (Deactivated)</option>
-                </select>
+                  variant="card"
+                  size="md"
+                  className="w-full"
+                />
               </div>
 
               {userRole === 'SUPER_ADMIN' && editForm.role === 'USER' && (
                 <div>
                   <label className="block text-xs font-semibold text-txt-secondary mb-1">Assigned Admin</label>
-                  <select
-                    className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                  <CustomDropdown
                     value={editForm.adminId}
-                    onChange={e => setEditForm({ ...editForm, adminId: e.target.value })}
-                  >
-                    <option value="">None / Unassigned</option>
-                    {settingsUsers
-                      .filter(u => u.role === 'ADMIN' && u.id !== editForm.id)
-                      .map(adm => (
-                        <option key={adm.id} value={adm.id}>
-                          {adm.name} ({adm.email})
-                        </option>
-                      ))}
-                  </select>
+                    onChange={val => setEditForm({ ...editForm, adminId: val })}
+                    options={[
+                      { value: '', label: 'None / Unassigned' },
+                      ...settingsUsers
+                        .filter(u => u.role === 'ADMIN' && u.id !== editForm.id)
+                        .map(adm => ({ value: adm.id, label: `${adm.name} (${adm.email})` }))
+                    ]}
+                    variant="card"
+                    size="md"
+                    className="w-full"
+                  />
                 </div>
               )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import DeleteConfirmModal from './DeleteConfirmModal';
+import CustomDropdown from './CustomDropdown';
 
 import React, { useState, useEffect } from 'react';
 import { useTasks } from '@/hooks/useTasks';
@@ -258,31 +259,31 @@ export default function TasksView() {
 
               <div>
                 <label className="block text-xs font-semibold text-txt-secondary mb-1">Assign To (Sales Executive)</label>
-                <select
-                  className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-card focus:outline-none focus:border-blue-500"
+                <CustomDropdown
                   value={taskForm.assignedToId}
-                  onChange={e => setTaskForm({ ...taskForm, assignedToId: e.target.value })}
-                >
-                  <option value="">Select salesperson...</option>
-                  {crm.settingsUsers.map((u: any) => (
-                    <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
-                  ))}
-                </select>
+                  onChange={val => setTaskForm({ ...taskForm, assignedToId: val })}
+                  options={[
+                    { value: '', label: 'Select salesperson...' },
+                    ...crm.settingsUsers.map((u: any) => ({ value: u.id, label: `${u.name} (${u.role})` }))
+                  ]}
+                  placeholder="Select salesperson..."
+                  variant="card"
+                  size="md"
+                  className="w-full"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-txt-secondary mb-1">Priority</label>
-                  <select
-                    className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-card focus:outline-none focus:border-blue-500"
+                  <CustomDropdown
                     value={taskForm.priority}
-                    onChange={e => setTaskForm({ ...taskForm, priority: e.target.value })}
-                  >
-                    <option value="Low">Low</option>
-                    <option value="Normal">Normal</option>
-                    <option value="High">High</option>
-                    <option value="VIP">VIP</option>
-                  </select>
+                    onChange={val => setTaskForm({ ...taskForm, priority: val })}
+                    options={['Low', 'Normal', 'High', 'VIP']}
+                    variant="card"
+                    size="md"
+                    className="w-full"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-txt-secondary mb-1">Deadline Date</label>
