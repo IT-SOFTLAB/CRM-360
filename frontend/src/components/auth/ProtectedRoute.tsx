@@ -11,10 +11,11 @@ export default function ProtectedRoute({
 }) {
   const { user, authReady } = useCRM();
   const router = useRouter();
+  const loginurl = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://crm.itsoftlab360.com/login')
 
    useEffect(() => {
     if (authReady && !user) {
-      window.location.href = 'https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com';
+      window.location.href = loginurl;
     }
   }, [authReady, user, router]);
 

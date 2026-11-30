@@ -6,8 +6,7 @@ import { authService } from '../services/auth.service';
 import { ToastContext } from './ToastContext';
 import { DEFAULT_AUTH_FORM } from '../utils/constants';
 import api from '../services/api';
-const CENTRAL_LOGIN_URL =
-  "https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com";
+const CENTRAL_LOGIN_URL = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://crm.itsoftlab360.com/login');
 export interface AuthContextType {
   mounted: boolean;
   setMounted: React.Dispatch<React.SetStateAction<boolean>>;

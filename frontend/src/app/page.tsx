@@ -7,6 +7,8 @@ import { useCRM } from '@/context/CRMContext';
 export default function RootPage() {
   const { user, authReady } = useCRM();
   const router = useRouter();
+  const loginurl = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com')
+
 
   useEffect(() => {
     if (authReady) {
@@ -14,7 +16,7 @@ export default function RootPage() {
         const orgId = user.organizationId || 'orgA';
         router.replace(`/org/${orgId}/dashboard`);
       } else {
-        window.location.href = 'https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com';
+        window.location.href = loginurl;
       }
     }
   }, [user, authReady, router]);
