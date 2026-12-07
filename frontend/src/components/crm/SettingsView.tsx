@@ -13,11 +13,14 @@ interface SettingsViewProps {
   companyBranding: any;
   setCompanyBranding: (branding: any) => void;
   categories: string[];
+  leadSources?: string[];
   settingsUsers: any[];
   user: any;
   onSaveBranding: (e: React.FormEvent) => void;
   onAddCategory: (name: string) => void;
   onDeleteCategory: (name: string) => void;
+  onAddLeadSource?: (name: string) => Promise<void> | void;
+  onDeleteLeadSource?: (name: string) => Promise<void> | void;
   onDeleteUser: (id: string) => void;
   onUpdateUser?: (id: string, name: string, email: string, role: string, status: string, adminId?: string) => Promise<void>;
   addToast: (type: 'success' | 'error' | 'info', msg: string) => void;
@@ -29,11 +32,14 @@ export default function SettingsView({
   companyBranding,
   setCompanyBranding,
   categories,
+  leadSources = [],
   settingsUsers,
   user,
   onSaveBranding,
   onAddCategory,
   onDeleteCategory,
+  onAddLeadSource,
+  onDeleteLeadSource,
   onDeleteUser,
   onUpdateUser,
   addToast,
@@ -63,6 +69,8 @@ const [productLoading, setProductLoading] = useState(false);
 const [editingProduct, setEditingProduct] = useState<any | null>(null);
 const [brandingLoading, setBrandingLoading] = useState(false);
 const [categoryLoading, setCategoryLoading] = useState(false);
+  const [newLeadSourceName, setNewLeadSourceName] = useState('');
+  const [leadSourceLoading, setLeadSourceLoading] = useState(false);
 const [deleteUserLoading, setDeleteUserLoading] = useState(false);
 const [deleteProductLoading, setDeleteProductLoading] = useState(false);
 
@@ -184,6 +192,19 @@ const [userToDelete, setUserToDelete] = useState<{
         setNewCategoryName('');
       } finally {
         setCategoryLoading(false);
+      }
+    }
+  };
+
+  const handleAddLeadSourceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newLeadSourceName.trim() && onAddLeadSource) {
+      setLeadSourceLoading(true);
+      try {
+        await onAddLeadSource(newLeadSourceName.trim());
+        setNewLeadSourceName('');
+      } finally {
+        setLeadSourceLoading(false);
       }
     }
   };
@@ -867,6 +888,46 @@ if (
                 >
                   <span>{cat}</span>
                   <button type="button" onClick={() => onDeleteCategory(cat)} className="text-rose-500 hover:text-rose-700 cursor-pointer">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Lead Sources */}
+        {(userRole === 'SUPER_ADMIN' || userRole === 'ADMIN') && (
+          <div className="bg-white-300 border border-slate-700/60 rounded-2xl p-5 space-y-4">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-slate-600">Lead Sources</h4>
+            <form onSubmit={handleAddLeadSourceSubmit} className="flex gap-2">
+              <input
+                type="text" required placeholder="Add LinkedIn, Trade Show..."
+                className="flex-grow border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
+                value={newLeadSourceName}
+                onChange={e => setNewLeadSourceName(e.target.value)}
+              />
+              <button
+                type="submit"
+                disabled={leadSourceLoading}
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl px-3 py-2 font-semibold shadow cursor-pointer transition flex items-center gap-1.5"
+              >
+                {leadSourceLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Add
+              </button>
+            </form>
+            <div className="flex flex-wrap gap-1 mt-3">
+              {leadSources.map(src => (
+                <span
+                  key={src}
+                  className="bg-white-500 border border-slate-600 text-black-200 rounded-xl px-2.5 py-1 flex items-center space-x-1"
+                >
+                  <span>{src}</span>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteLeadSource && onDeleteLeadSource(src)}
+                    className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                  >
                     <X className="w-3 h-3" />
                   </button>
                 </span>

@@ -90,7 +90,8 @@ export default function SalesTeamView() {
       'company',
       'email',
       'phone',
-      'linkedinId'
+      'linkedinId',
+      'source'
     ];
 
     const sampleRow = [
@@ -100,7 +101,8 @@ export default function SalesTeamView() {
       'Apex Ltd',
       'john@apex.com',
       '9876543210',
-      'linkedin.com/in/johndoe'
+      'linkedin.com/in/johndoe',
+      'Website'
     ];
 
     const csvContent = "data:text/csv;charset=utf-8," 

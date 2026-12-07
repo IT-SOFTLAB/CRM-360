@@ -65,6 +65,8 @@ export interface CRMContextType {
   setReferralForm: React.Dispatch<React.SetStateAction<any>>;
   categories: string[];
   setCategories: React.Dispatch<React.SetStateAction<string[]>>;
+  leadSources: string[];
+  setLeadSources: React.Dispatch<React.SetStateAction<string[]>>;
   serviceTypes: string[];
   companyBranding: any;
   setCompanyBranding: React.Dispatch<React.SetStateAction<any>>;
@@ -214,6 +216,8 @@ sendDraft: (
   handleDeleteReferral: (id: string) => Promise<void>;
   handleAddCategory: (catName: string) => Promise<void>;
   handleDeleteCategory: (catName: string) => Promise<void>;
+  handleAddLeadSource: (sourceName: string) => Promise<void>;
+  handleDeleteLeadSource: (sourceName: string) => Promise<void>;
   handleBrandingSave: (e: React.FormEvent) => Promise<void>;
   handleDeleteUser: (id: string) => Promise<void>;
   handleUpdateUser: (userId: string, name: string, email: string, role: string, status: string, adminId?: string) => Promise<void>;
@@ -301,6 +305,7 @@ const CRMProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
     pipelines,
     referralPipelines,
     categories,
+    leadSources,
     companyBranding,
     settingsUsers,
     notifications
@@ -317,6 +322,7 @@ const CRMProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
         if (referralPipelineStages !== undefined) pipelineCtx.setStages(referralPipelineStages ?? []);
       //  if (emails !== undefined) emailCtx.setEmails(emails ?? []);
         if (categories !== undefined) settingsCtx.setCategories(categories ?? []);
+        if (leadSources !== undefined) settingsCtx.setLeadSources(leadSources ?? []);
         if (companyBranding !== undefined) settingsCtx.setCompanyBranding(companyBranding);
         if (settingsUsers !== undefined) settingsCtx.setSettingsUsers(settingsUsers ?? []);
         if (notifications !== undefined) notificationsCtx.setNotifications(notifications ?? []);
@@ -595,6 +601,8 @@ const CRMProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
       setReferralForm: referralCtx.setReferralForm,
       categories: settingsCtx.categories,
       setCategories: settingsCtx.setCategories,
+      leadSources: settingsCtx.leadSources,
+      setLeadSources: settingsCtx.setLeadSources,
       serviceTypes: settingsCtx.serviceTypes,
       companyBranding: settingsCtx.companyBranding,
       setCompanyBranding: settingsCtx.setCompanyBranding,
@@ -714,6 +722,8 @@ sendDraft: emailCtx.sendDraft,
       handleMoveReferral: referralCtx.handleMoveReferral,
       handleAddCategory: settingsCtx.handleAddCategory,
       handleDeleteCategory: settingsCtx.handleDeleteCategory,
+      handleAddLeadSource: settingsCtx.handleAddLeadSource,
+      handleDeleteLeadSource: settingsCtx.handleDeleteLeadSource,
       handleBrandingSave: settingsCtx.handleBrandingSave,
       handleDeleteUser: settingsCtx.handleDeleteUser,
       handleUpdateUser: settingsCtx.handleUpdateUser,

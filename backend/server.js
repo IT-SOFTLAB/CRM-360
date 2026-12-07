@@ -45,6 +45,7 @@ const isProduction = process.env.NODE_ENV === "production";
 const whatsappRoutes = require("./src/routes/whatsappRoutes.js");
 const whatsappWebhookRoutes = require("./src/routes/whatsappWebhookRoutes.js");
 const { getCategories, saveCategories } = require("./src/config/categoryStore");
+const { getLeadSources, saveLeadSources } = require("./src/config/leadSourceStore");
 
 if (isProduction) {
   app.set("trust proxy", 1);
@@ -206,6 +207,53 @@ orgRouter.delete('/:organizationId/categories/:name', handleDeleteCategory);
 app.get('/api/categories', handleGetCategories);
 app.post('/api/categories', handleAddCategory);
 app.delete('/api/categories/:name', handleDeleteCategory);
+
+// Lead Sources Management (Multi-tenant & Global)
+const handleGetLeadSources = (req, res) => {
+  const orgId = req.organizationId || req.params.organizationId || 'orgA';
+  res.json(getLeadSources(orgId));
+};
+
+const handleAddLeadSource = async (req, res) => {
+  const orgId = req.organizationId || req.params.organizationId || 'orgA';
+  const { source } = req.body;
+  if (!source || !source.trim()) {
+    return res.status(400).json({ message: 'Lead source name required' });
+  }
+  const cleanSource = source.trim();
+  const current = getLeadSources(orgId);
+  if (current.some(s => s.toLowerCase() === cleanSource.toLowerCase())) {
+    return res.status(400).json({ message: 'Lead source already exists' });
+  }
+  current.push(cleanSource);
+  saveLeadSources(current, orgId);
+
+  await logActivity(null, null, 'CREATE_LEAD_SOURCE', 'Settings', `Created lead source: ${cleanSource}`, orgId);
+  res.json(current);
+};
+
+const handleDeleteLeadSource = async (req, res) => {
+  const orgId = req.organizationId || req.params.organizationId || 'orgA';
+  const name = decodeURIComponent(req.params.name);
+  const current = getLeadSources(orgId);
+  const index = current.indexOf(name);
+  if (index !== -1) {
+    current.splice(index, 1);
+    saveLeadSources(current, orgId);
+
+    await logActivity(null, null, 'DELETE_LEAD_SOURCE', 'Settings', `Deleted lead source: ${name}`, orgId);
+    return res.json(current);
+  }
+  res.status(404).json({ message: 'Lead source not found' });
+};
+
+orgRouter.get('/:organizationId/lead-sources', handleGetLeadSources);
+orgRouter.post('/:organizationId/lead-sources', handleAddLeadSource);
+orgRouter.delete('/:organizationId/lead-sources/:name', handleDeleteLeadSource);
+
+app.get('/api/lead-sources', handleGetLeadSources);
+app.post('/api/lead-sources', handleAddLeadSource);
+app.delete('/api/lead-sources/:name', handleDeleteLeadSource);
 
 // Service Types Management
 app.get('/api/services', (req, res) => {

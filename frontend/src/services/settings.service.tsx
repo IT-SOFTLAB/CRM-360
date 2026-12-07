@@ -28,6 +28,33 @@ export const settingsService = {
       return null;
     }
   },
+  getLeadSources: async () => {
+    try {
+      const res = await api.get('/lead-sources');
+      return res.data;
+    } catch (err) {
+      console.warn('API error fetching lead sources, fallback to offline', err);
+      return null;
+    }
+  },
+  addLeadSource: async (sourceName: string) => {
+    try {
+      const res = await api.post('/lead-sources', { source: sourceName });
+      return res.data;
+    } catch (err) {
+      console.warn('API error adding lead source, fallback to offline', err);
+      return null;
+    }
+  },
+  deleteLeadSource: async (sourceName: string) => {
+    try {
+      const res = await api.delete(`/lead-sources/${encodeURIComponent(sourceName)}`);
+      return res.data;
+    } catch (err) {
+      console.warn('API error deleting lead source, fallback to offline', err);
+      return null;
+    }
+  },
   getUsers: async () => {
     try {
       const res = await api.get('/users');

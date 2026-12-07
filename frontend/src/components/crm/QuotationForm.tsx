@@ -699,21 +699,25 @@ const handleProductChange = (index: number, productId: string) => {
                             className="w-full border rounded-lg px-2.5 py-1 focus:outline-none focus:border-indigo-400"
                           />
                         </td>
-                       <td className="px-2 py-2">
-  <CustomDropdown
-    value={item.productId || ""}
-    onChange={(val: string) => handleProductChange(index, val)}
-    options={[
-      { value: "", label: loadingProducts ? "Loading products..." : "Select Product" },
-      ...products.map((product: any) => ({ value: product.id, label: product.name }))
-    ]}
-    placeholder={loadingProducts ? "Loading products..." : "Select Product"}
-    variant="card"
-    size="xs"
-    className="w-full"
-  />
-</td>
-                        <td className="px-2 py-2">
+                        <td className="px-2 py-2 min-w-[190px]">
+                          <CustomDropdown
+                            value={item.productId || ""}
+                            onChange={(val: string) => handleProductChange(index, val)}
+                            options={[
+                              { value: "", label: loadingProducts ? "Loading products..." : "Select Product" },
+                              ...(products.length > 0
+                                ? products.map((product: any) => ({ value: product.id, label: product.name }))
+                                : !loadingProducts
+                                ? [{ value: "__empty__", label: "No active products available", disabled: true }]
+                                : [])
+                            ]}
+                            placeholder={loadingProducts ? "Loading products..." : "Select Product"}
+                            variant="card"
+                            size="xs"
+                            className="w-full"
+                          />
+                        </td>
+                        <td className="px-2 py-2 min-w-[140px]">
                           <input
                             placeholder="Optional desc..."
                             value={item.description}

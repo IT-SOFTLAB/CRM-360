@@ -10,11 +10,14 @@ export default function SettingsPage() {
       companyBranding={crm.companyBranding}
       setCompanyBranding={crm.setCompanyBranding}
       categories={crm.categories}
+      leadSources={crm.leadSources}
       settingsUsers={crm.settingsUsers}
       user={crm.user}
       onSaveBranding={crm.handleBrandingSave}
       onAddCategory={crm.handleAddCategory}
       onDeleteCategory={crm.handleDeleteCategory}
+      onAddLeadSource={crm.handleAddLeadSource}
+      onDeleteLeadSource={crm.handleDeleteLeadSource}
       onDeleteUser={crm.handleDeleteUser}
       onUpdateUser={crm.handleUpdateUser}
       addToast={crm.addToast}

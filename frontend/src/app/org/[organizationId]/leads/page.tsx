@@ -15,6 +15,7 @@ export default function LeadsPage() {
       leads={crm.leads}
       opportunities={crm.opportunities}
       categories={crm.categories}
+      leadSources={crm.leadSources}
       user={crm.user}
       searchQuery={crm.searchQuery}
       activeFilters={crm.activeFilters}

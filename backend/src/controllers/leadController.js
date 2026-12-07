@@ -99,6 +99,7 @@ const createLead = async (req, res) => {
         email: req.body.email,
         phone: req.body.phone,
         linkedinId: req.body.linkedinId,
+        source: req.body.source || null,
         category: req.body.category || '',
         serviceType: req.body.serviceType,
         assignedUser: assignedUser || null,
@@ -711,6 +712,17 @@ const importLeads = async (req, res) => {
             ]);
 
             return value ? value.toString().trim() : null;
+          })(),
+
+          source: (() => {
+            const value = getVal(row, [
+              "source",
+              "leadSource",
+              "lead source",
+              "platform"
+            ]);
+
+            return value ? value.toString().trim() : null;
           })()
         };
 
@@ -752,6 +764,7 @@ if (
               category: leadData.category,
               serviceType: leadData.serviceType,
               linkedinId: leadData.linkedinId,
+              source: leadData.source,
 
               assignedUser: initialAssigneeName,
               assignedUserId: initialAssigneeId,

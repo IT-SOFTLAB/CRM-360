@@ -188,7 +188,8 @@ const organizationId =
       'company',
       'email',
       'phone',
-      'linkedinId'
+      'linkedinId',
+      'source'
     ];
 
     const sampleRow = [
@@ -198,7 +199,8 @@ const organizationId =
       'Apex Ltd',
       'john@apex.com',
       '9876543210',
-      'linkedin.com/in/johndoe'
+      'linkedin.com/in/johndoe',
+      'Website'
     ];
 
     const csvContent = '\uFEFF' + [

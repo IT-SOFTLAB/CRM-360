@@ -3,6 +3,7 @@ const prisma = new PrismaClient();
 const { getGraphClient } = require("../services/graphService");
 const { companyBranding, mockEmails } = require("../config/staticData");
 const { getCategories } = require("../config/categoryStore");
+const { getLeadSources } = require("../config/leadSourceStore");
 
 const checkAndCreateActivityReminders = async (userId, userName) => {
   try {
@@ -422,6 +423,7 @@ console.log(
       referralPipelines,
       emails,
       categories: getCategories(req.params?.organizationId || req.organizationId || req.user?.organizationId || "orgA"),
+      leadSources: getLeadSources(req.params?.organizationId || req.organizationId || req.user?.organizationId || "orgA"),
       companyBranding: companyBrandingObj,
       settingsUsers,
       notifications

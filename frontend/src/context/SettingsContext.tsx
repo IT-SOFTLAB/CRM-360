@@ -6,9 +6,24 @@ import { ToastContext } from './ToastContext';
 import { AuthContext } from './AuthContext';
 import { DEFAULT_COMPANY_BRANDING, SERVICE_TYPES } from '../utils/constants';
 
+const DEFAULT_LEAD_SOURCES = [
+  'Website',
+  'LinkedIn',
+  'Facebook',
+  'Instagram',
+  'Google Ads',
+  'Referral',
+  'Cold Call',
+  'Email Campaign',
+  'WhatsApp',
+  'Other'
+];
+
 export interface SettingsContextType {
   categories: string[];
   setCategories: React.Dispatch<React.SetStateAction<string[]>>;
+  leadSources: string[];
+  setLeadSources: React.Dispatch<React.SetStateAction<string[]>>;
   serviceTypes: string[];
   companyBranding: any;
   setCompanyBranding: React.Dispatch<React.SetStateAction<any>>;
@@ -17,6 +32,8 @@ export interface SettingsContextType {
   loadSettings: () => Promise<void>;
   handleAddCategory: (catName: string) => Promise<void>;
   handleDeleteCategory: (catName: string) => Promise<void>;
+  handleAddLeadSource: (sourceName: string) => Promise<void>;
+  handleDeleteLeadSource: (sourceName: string) => Promise<void>;
   handleBrandingSave: (e: React.FormEvent) => Promise<void>;
   handleDeleteUser: (userId: string) => Promise<void>;
   handleUpdateUser: (userId: string, name: string, email: string, role: string, status: string, adminId?: string) => Promise<void>;
@@ -26,6 +43,7 @@ export const SettingsContext = createContext<SettingsContextType | undefined>(un
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [categories, setCategories] = useState<string[]>([]);
+  const [leadSources, setLeadSources] = useState<string[]>(DEFAULT_LEAD_SOURCES);
   const [serviceTypes] = useState<string[]>(SERVICE_TYPES);
   const [companyBranding, setCompanyBranding] = useState<any>(DEFAULT_COMPANY_BRANDING);
   const [settingsUsers, setSettingsUsers] = useState<any[]>([]);
@@ -35,11 +53,14 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const loadSettings = async () => {
     const apiCategories = await settingsService.getCategories();
+    const apiLeadSources = await settingsService.getLeadSources();
     const apiUsers = await settingsService.getUsers();
     const apiBranding = await settingsService.getBranding();
 
     if (apiCategories) setCategories(apiCategories);
     else if (categories.length === 0) setCategories([]);
+
+    if (apiLeadSources && Array.isArray(apiLeadSources)) setLeadSources(apiLeadSources);
 
     if (apiUsers) setSettingsUsers(apiUsers);
     if (apiBranding) setCompanyBranding(apiBranding);
@@ -66,6 +87,34 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } else {
       setCategories(prev => prev.filter(c => c !== catName));
       if (toastCtx) toastCtx.addToast('success', `Category "${catName}"`);
+    }
+  };
+
+  const handleAddLeadSource = async (sourceName: string) => {
+    const clean = sourceName.trim();
+    if (!clean) return;
+    if (leadSources.some(s => s.toLowerCase() === clean.toLowerCase())) {
+      if (toastCtx) toastCtx.addToast('error', `Lead source "${clean}" already exists`);
+      return;
+    }
+    const res = await settingsService.addLeadSource(clean);
+    if (res && Array.isArray(res)) {
+      setLeadSources(res);
+      if (toastCtx) toastCtx.addToast('success', `Lead source "${clean}" added`);
+    } else {
+      setLeadSources(prev => [...prev, clean]);
+      if (toastCtx) toastCtx.addToast('success', `Lead source "${clean}" added`);
+    }
+  };
+
+  const handleDeleteLeadSource = async (sourceName: string) => {
+    const res = await settingsService.deleteLeadSource(sourceName);
+    if (res && Array.isArray(res)) {
+      setLeadSources(res);
+      if (toastCtx) toastCtx.addToast('success', `Lead source "${sourceName}" deleted`);
+    } else {
+      setLeadSources(prev => prev.filter(s => s !== sourceName));
+      if (toastCtx) toastCtx.addToast('success', `Lead source "${sourceName}" deleted`);
     }
   };
 
@@ -130,6 +179,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <SettingsContext.Provider value={{
       categories,
       setCategories,
+      leadSources,
+      setLeadSources,
       serviceTypes,
       companyBranding,
       setCompanyBranding,
@@ -138,6 +189,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       loadSettings,
       handleAddCategory,
       handleDeleteCategory,
+      handleAddLeadSource,
+      handleDeleteLeadSource,
       handleBrandingSave,
       handleDeleteUser,
       handleUpdateUser

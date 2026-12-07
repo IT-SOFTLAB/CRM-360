@@ -124,6 +124,7 @@ export default function CustomDropdown({
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
+      {/* Trigger Button */}
       <button
         type="button"
         disabled={disabled}
@@ -149,6 +150,7 @@ export default function CustomDropdown({
         />
       </button>
 
+      {/* Dropdown Menu Popover - rendered via Portal to prevent table overflow clipping */}
       {isOpen &&
         typeof document !== 'undefined' &&
         createPortal(

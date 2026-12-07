@@ -24,6 +24,7 @@ interface LeadsViewProps {
   leads: any[];
   opportunities: any[];
   categories: string[];
+  leadSources?: string[];
   user: any;
   searchQuery: string;
   activeFilters: any;
@@ -44,6 +45,7 @@ export default function LeadsView({
   leads,
   opportunities,
   categories,
+  leadSources,
   user,
   searchQuery,
   activeFilters,
@@ -59,7 +61,8 @@ export default function LeadsView({
   pagination,
   onPageChange
 }: LeadsViewProps) {
-  const { addToast } = useCRM();
+  const { addToast, leadSources: ctxLeadSources } = useCRM();
+  const availableSources = (leadSources && leadSources.length > 0 ? leadSources : ctxLeadSources) || [];
   const router = useRouter();
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
   const userRole = (user?.role || '').toUpperCase().replace(/[\s_]+/g, '_');
@@ -317,6 +320,7 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
               <th className="px-6 py-4 font-bold text-txt-primary">Company</th>
               <th className="px-6 py-4 font-bold text-txt-primary">Category</th>
               <th className="px-6 py-4 font-bold text-txt-primary">Service Type</th>
+              <th className="px-6 py-4 font-bold text-txt-primary">Source</th>
               <th className="px-6 py-4 font-bold text-txt-primary">Assigned User</th>
               <th className="px-6 py-4 font-bold text-txt-primary">Created Date</th>
               <th className="px-6 py-4 font-bold text-txt-primary">Status</th>
@@ -357,6 +361,7 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
 
                 <td className="px-6 py-4 font-semibold text-primary">{ld.category}</td>
                 <td className="px-6 py-4 text-txt-secondary">{ld.serviceType}</td>
+                <td className="px-6 py-4 text-txt-secondary">{ld.source || '—'}</td>
                 <td className="px-6 py-4 font-medium">{ld.assignedUser || 'Unassigned'}</td>
                 <td className="px-6 py-4 text-txt-secondary">
                   {(() => {
@@ -445,7 +450,7 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
               ))}
               {filteredLeads.length === 0 && (
                 <tr>
-                  <td colSpan={isAdmin ? 10 : 9} className="text-center py-12 text-slate-400">
+                  <td colSpan={isAdmin ? 11 : 10} className="text-center py-12 text-slate-400">
                     No leads found matching current filter query.
                   </td>
                 </tr>
@@ -691,6 +696,29 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                     />
                   </div>
                   <div>
+                    <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Lead Source</p>
+                    <CustomDropdown
+                      value={selectedLead.source || ''}
+                      onChange={(val: string) =>
+                        setSelectedLead({
+                          ...selectedLead,
+                          source: val
+                        })
+                      }
+                      options={[
+                        { value: '', label: 'Select Source' },
+                        ...availableSources.map((src: string) => ({ value: src, label: src })),
+                        ...(selectedLead.source && !availableSources.includes(selectedLead.source)
+                          ? [{ value: selectedLead.source, label: selectedLead.source }]
+                          : [])
+                      ]}
+                      placeholder="Select Source"
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
                     <p className="text-slate-400 font-semibold uppercase text-[10px]">Deal Value (₹)</p>
                     <input
                       type="number"
@@ -858,6 +886,21 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                         { value: 'Product Based', label: 'Product Based' }
                       ]}
                       placeholder="Select Service Type"
+                      variant="card"
+                      size="md"
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 font-semibold mb-1">Lead Source</label>
+                    <CustomDropdown
+                      value={leadForm.source}
+                      onChange={val => setLeadForm({ ...leadForm, source: val })}
+                      options={[
+                        { value: '', label: 'Select Source' },
+                        ...availableSources.map((src: string) => ({ value: src, label: src }))
+                      ]}
+                      placeholder="Select Source"
                       variant="card"
                       size="md"
                       className="w-full"
