@@ -1,7 +1,8 @@
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { getGraphClient } = require("../services/graphService");
-const { categories, companyBranding, mockEmails } = require("../config/staticData");
+const { companyBranding, mockEmails } = require("../config/staticData");
+const { getCategories } = require("../config/categoryStore");
 
 const checkAndCreateActivityReminders = async (userId, userName) => {
   try {
@@ -420,7 +421,7 @@ console.log(
       pipelines,
       referralPipelines,
       emails,
-      categories,
+      categories: getCategories(req.params?.organizationId || req.organizationId || req.user?.organizationId || "orgA"),
       companyBranding: companyBrandingObj,
       settingsUsers,
       notifications

@@ -42,7 +42,7 @@ const savedFilterRoutes = require("./src/routes/savedFilterRoutes.js");
 const dashboardRoutes = require("./src/routes/dashboardRoutes.js");
 const aiRoutes = require("./src/ai/routes/ai.routes");
 const isProduction = process.env.NODE_ENV === "production";
-
+const { getCategories, saveCategories } = require("./src/config/categoryStore");
 if (isProduction) {
   app.set("trust proxy", 1);
 }
@@ -149,30 +149,54 @@ app.get('/', (req, res) => {
   res.status(200).json({ name: 'CRM 360 Backend API', status: 'OK', timestamp: new Date().toISOString() });
 });
 
-// Project Categories Management
-app.get('/api/categories', (req, res) => {
-  res.json(activeCategories);
-});
+// Project Categories Management (Multi-tenant & Global)
+const handleGetCategories = (req, res) => {
+  const orgId = req.organizationId || req.params.organizationId || 'orgA';
+  res.json(getCategories(orgId));
+};
 
-app.post('/api/categories', async (req, res) => {
+const handleAddCategory = async (req, res) => {
+  const orgId = req.organizationId || req.params.organizationId || 'orgA';
   const { category } = req.body;
-  if (!category) return res.status(400).json({ message: 'Category name required' });
-  if (activeCategories.includes(category)) return res.status(400).json({ message: 'Category already exists' });
-  activeCategories.push(category);
-  await logActivity(null, null, 'CREATE_CATEGORY', 'Settings', `Created project category: ${category}`);
-  res.json(activeCategories);
-});
+  if (!category || !category.trim()) {
+    return res.status(400).json({ message: 'Category name required' });
+  }
+  const cleanCategory = category.trim();
+  const current = getCategories(orgId);
+  if (current.includes(cleanCategory)) {
+    return res.status(400).json({ message: 'Category already exists' });
+  }
+  current.push(cleanCategory);
+  saveCategories(current, orgId);
 
-app.delete('/api/categories/:name', async (req, res) => {
-  const { name } = req.params;
-  const index = activeCategories.indexOf(name);
+  await logActivity(null, null, 'CREATE_CATEGORY', 'Settings', `Created project category: ${cleanCategory}`, orgId);
+  res.json(current);
+};
+
+const handleDeleteCategory = async (req, res) => {
+  const orgId = req.organizationId || req.params.organizationId || 'orgA';
+  const name = decodeURIComponent(req.params.name);
+  const current = getCategories(orgId);
+  const index = current.indexOf(name);
   if (index !== -1) {
-    activeCategories.splice(index, 1);
-    await logActivity(null, null, 'DELETE_CATEGORY', 'Settings', `Deleted project category: ${name}`);
-    return res.json(activeCategories);
+    current.splice(index, 1);
+    saveCategories(current, orgId);
+
+    await logActivity(null, null, 'DELETE_CATEGORY', 'Settings', `Deleted project category: ${name}`, orgId);
+    return res.json(current);
   }
   res.status(404).json({ message: 'Category not found' });
-});
+};
+
+// Mount on orgRouter (for /api/org/:organizationId/categories)
+orgRouter.get('/:organizationId/categories', handleGetCategories);
+orgRouter.post('/:organizationId/categories', handleAddCategory);
+orgRouter.delete('/:organizationId/categories/:name', handleDeleteCategory);
+
+// Fallback on app (for /api/categories)
+app.get('/api/categories', handleGetCategories);
+app.post('/api/categories', handleAddCategory);
+app.delete('/api/categories/:name', handleDeleteCategory);
 
 // Service Types Management
 app.get('/api/services', (req, res) => {
@@ -613,7 +637,7 @@ app.get('/api/reports/analytics', async (req, res) => {
       referralKPIs,
       emailKPIs,
       winLoss: { won: wonDeals, lost: lostDeals },
-      categories: activeCategories,
+      categories: getCategories(req.organizationId || "orgA"),
       serviceTypes: activeServices
     });
   } catch (err) {

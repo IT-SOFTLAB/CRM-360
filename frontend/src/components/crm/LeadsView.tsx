@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 
-import { Trash2, X, Plus, Pencil, User, ChevronDown } from 'lucide-react';
+import {
+  Trash2,
+  X,
+  Plus,
+  Pencil,
+  User,
+  ChevronDown,
+  Phone
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface LeadsViewProps {
@@ -82,6 +90,8 @@ export default function LeadsView({
   };
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [showLeadDrawer, setShowLeadDrawer] = useState(false);
+  // Call confirmation modal
+const [callLead, setCallLead] = useState<any>(null);
   const [editErrors, setEditErrors] = useState({
   phone: "",
   linkedinId: ""
@@ -172,6 +182,8 @@ const validateLinkedIn = (value: string) => {
       newErrors.phone = "Enter valid 10-digit mobile number";
       valid = false;
     }
+
+    
 
     // LinkedIn
 if (!validateLinkedIn(leadForm.linkedinId)) {
@@ -321,12 +333,12 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                     return new Date(dateStr).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
                   })()}
                 </td>
-                <td className="px-6 py-4">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                             <td className="px-6 py-4 whitespace-nowrap">
+                  <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
                     ld.status === 'New' ? 'bg-blue-50 border-blue-200 text-primary' :
                     ld.status === 'Won' || ld.status === 'Closed Won' ? 'bg-emerald-50 border-emerald-200 text-success' :
                     ld.status === 'Lost' || ld.status === 'Closed Lost' ? 'bg-rose-50 border-rose-200 text-rose-600' :
-                    'bg-amber-50 border-amber-200 text-warning'
+                    'bg-amber-50 border-amber-200 text-amber-700'
                   }`}>
                     {ld.status}
                   </span>
@@ -335,6 +347,31 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                   className="px-6 py-4 text-right flex justify-end gap-2"
                   onClick={(e) => e.stopPropagation()}
                 >
+
+
+
+{/* Call Lead Button */}
+<button
+  type="button"
+  onClick={(e) => {
+    e.stopPropagation();
+
+    if (!ld.phone) return;
+
+    setCallLead(ld);
+  }}
+  disabled={!ld.phone}
+  title={ld.phone ? `Call ${ld.contactName}` : "Phone number unavailable"}
+  aria-label={`Call ${ld.contactName}`}
+  className={`p-1 transition ${
+    ld.phone
+      ? "text-green-600 hover:text-green-700 cursor-pointer"
+      : "text-gray-400 cursor-not-allowed"
+  }`}
+>
+  <Phone className="w-4 h-4" />
+</button>
+
 
                   {/* Edit Button */}
                   <button
@@ -510,6 +547,17 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
   }}
   className="w-full border rounded-lg px-3 py-2"
 />
+
+{selectedLead.phone && (
+  <button
+    type="button"
+    onClick={() => setCallLead(selectedLead)}
+    className="inline-flex items-center gap-2 mt-2 text-green-600 hover:text-green-700 font-semibold"
+  >
+    <Phone size={15} />
+    Call {selectedLead.contactName}
+  </button>
+)}
 
 {editErrors.phone && (
   <p className="text-red-500 text-xs mt-1">
@@ -838,7 +886,88 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
         )
       }
 
+
+{/* Call Confirmation Modal */}
+{callLead && (
+  <div
+    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+    onClick={() => setCallLead(null)}
+  >
+    <div
+      className="bg-card border border-border-crm rounded-2xl shadow-2xl w-full max-w-md p-6"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Modal Header */}
+      <div className="flex items-center gap-3 mb-5">
+        <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
+          <Phone className="w-6 h-6 text-green-600" />
+        </div>
+
+        <div>
+          <h3 className="text-base font-bold text-txt-primary">
+            Confirm Call
+          </h3>
+          <p className="text-xs text-txt-secondary">
+            CRM-360 Lead Communication
+          </p>
+        </div>
+      </div>
+
+      {/* Lead Details */}
+      <div className="bg-bg-main border border-border-crm rounded-xl p-4 mb-5">
+        <p className="text-xs text-txt-secondary mb-1">
+          Lead Contact
+        </p>
+
+        <p className="font-bold text-sm text-txt-primary">
+          {callLead.contactName}
+        </p>
+
+        <div className="flex items-center gap-2 mt-2">
+          <Phone className="w-4 h-4 text-green-600" />
+          <p className="text-sm font-semibold text-txt-primary">
+            {callLead.phone}
+          </p>
+        </div>
+
+        {callLead.company && (
+          <p className="text-xs text-txt-secondary mt-2">
+            {callLead.company}
+          </p>
+        )}
+      </div>
+
+      <p className="text-sm text-txt-secondary mb-6">
+        Are you sure you want to call this lead?
+      </p>
+
+      {/* Modal Actions */}
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => setCallLead(null)}
+          className="flex-1 px-4 py-2.5 rounded-xl border border-border-crm text-txt-primary font-semibold hover:bg-bg-main transition"
+        >
+          Cancel
+        </button>
+
+        <a
+          href={`tel:${String(callLead.phone).replace(/[^\d+]/g, "")}`}
+          onClick={() => setCallLead(null)}
+          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold transition"
+        >
+          <Phone className="w-4 h-4" />
+          Confirm & Call
+        </a>
+      </div>
+    </div>
+  </div>
+)}
+
+
     </div>
   </div >
 );
 }
+
+

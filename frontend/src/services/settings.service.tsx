@@ -21,7 +21,7 @@ export const settingsService = {
   },
   deleteCategory: async (catName: string) => {
     try {
-      const res = await api.delete(`/categories/${catName}`);
+      const res = await api.delete(`/categories/${encodeURIComponent(catName)}`);
       return res.data;
     } catch (err) {
       console.warn('API error deleting category, fallback to offline', err);
