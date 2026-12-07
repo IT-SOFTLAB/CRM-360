@@ -48,6 +48,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const crm = useCRM();
   const params = useParams();
+  const loginurl = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://crm.itsoftlab360.com/login')
 
 const organizationId =
   (params.organizationId as string) ||
@@ -300,8 +301,7 @@ const tabs = [
     const handleLogoutClick = async () => {
     setShowProfileMenu(false);
     await crm.handleLogout();
-     router.push("/login");
-    // window.location.href = 'https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com';
+    window.location.href = loginurl;
   };
 
   const userRole = (crm.user?.role || '').trim().toUpperCase().replace(/[\s_]+/g, '_');

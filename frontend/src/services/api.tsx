@@ -79,7 +79,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-
+    const loginurl = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://crm.itsoftlab360.com/login')
     const hasUserSession =
       typeof window !== 'undefined' &&
       localStorage.getItem('crm_user');
@@ -125,7 +125,7 @@ api.interceptors.response.use(
           localStorage.removeItem('token');
           localStorage.removeItem('refreshToken');
 
-          // window.location.href = 'https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com';
+          window.location.href = loginurl;
         }
 
         return Promise.reject(refreshError);

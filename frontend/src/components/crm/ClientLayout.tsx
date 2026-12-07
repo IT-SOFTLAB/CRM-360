@@ -12,6 +12,7 @@ const crm = useCRM();
 const router = useRouter();
 
 const pathname = usePathname();
+const loginurl = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://crm.itsoftlab360.com/login')
 
 
 
@@ -21,8 +22,7 @@ useEffect(() => {
 
   // User is not logged in
     if (!crm.user) {
-       router.push("/login");
-    // window.location.href = "https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com";
+    window.location.href = loginurl;
     return;
   }
 
@@ -30,8 +30,7 @@ useEffect(() => {
 
   // If organization ID is missing, logout/redirect
   if (!userOrganizationId) {
-     router.push("/login");
-   // window.location.href = "https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com";
+    window.location.href = loginurl;
     return;
   }
   // Redirect root or login to user's organization dashboard
@@ -55,8 +54,7 @@ if (
     urlOrganizationId &&
     urlOrganizationId !== userOrganizationId
   ) {
-     router.push("/login");
-   // window.location.href = "https://www.itsoftlab360.com/login?callbackUrl=https%3A%2F%2Fcrm.itsoftlab360.com";
+    window.location.href = loginurl;
     return;
   }
 
