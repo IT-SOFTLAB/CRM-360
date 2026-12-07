@@ -492,72 +492,6 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
             </div>
           </div>
         )}
-        <div>
-                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Representative</p>
-                      {isAdmin ? (
-                        <CustomDropdown
-                          value={selectedLead.assignedUserId || ''}
-                          onChange={(val: string) => {
-                            const foundUser = settingsUsers.find((u: any) => u.id === val);
-                            setSelectedLead({
-                              ...selectedLead,
-                              assignedUserId: val || null,
-                              assignedUser: foundUser ? foundUser.name : 'Unassigned'
-                            });
-                          }}
-                          options={[
-                            { value: '', label: 'Unassigned' },
-                            ...salespersonsList.map((u: any) => ({ value: u.id, label: u.name }))
-                          ]}
-                          variant="card"
-                          size="sm"
-                          className="w-full"
-                        />
-                      ) : (
-                        <p className="font-medium text-txt-primary mt-0.5">{selectedLead.assignedUser || 'Unassigned'}</p>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Category</p>
-                      <CustomDropdown
-                        value={selectedLead.category || ''}
-                        onChange={(val: string) =>
-                          setSelectedLead({
-                            ...selectedLead,
-                            category: val
-                          })
-                        }
-                        options={[
-                          { value: '', label: 'Select Category' },
-                          ...categories.map((c: string) => ({ value: c, label: c }))
-                        ]}
-                        placeholder="Select Category"
-                        variant="card"
-                        size="sm"
-                        className="w-full"
-                      />
-                    </div>
-                    <div>
-                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Service Type</p>
-                      <CustomDropdown
-                        value={selectedLead.serviceType || ''}
-                        onChange={(val: string) =>
-                          setSelectedLead({
-                            ...selectedLead,
-                            serviceType: val
-                          })
-                        }
-                        options={[
-                          { value: '', label: 'Select Service Type' },
-                          { value: 'Service Based', label: 'Service Based' },
-                          { value: 'Product Based', label: 'Product Based' }
-                        ]}
-                        placeholder="Select Service Type"
-                        variant="card"
-                        size="sm"
-                        className="w-full"
-                      />
-                    </div>
         {/* Sliding Lead Detail Drawer */}
         {
           showLeadDrawer && selectedLead && (
@@ -693,62 +627,68 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                   <div>
                     <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Representative</p>
                     {isAdmin ? (
-                      <select
-                        className="border border-border-crm rounded-lg px-2.5 py-1 text-xs text-txt-primary bg-card focus:outline-none w-full font-medium"
+                      <CustomDropdown
                         value={selectedLead.assignedUserId || ''}
-                        onChange={(e) => {
-                          const newId = e.target.value;
-                          const foundUser = settingsUsers.find((u: any) => u.id === newId);
+                        onChange={(val: string) => {
+                          const foundUser = settingsUsers.find((u: any) => u.id === val);
                           setSelectedLead({
                             ...selectedLead,
-                            assignedUserId: newId || null,
+                            assignedUserId: val || null,
                             assignedUser: foundUser ? foundUser.name : 'Unassigned'
                           });
                         }}
-                      >
-                        <option value="">Unassigned</option>
-                        {salespersonsList.map((u: any) => (
-                          <option key={u.id} value={u.id}>{u.name}</option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: '', label: 'Unassigned' },
+                          ...salespersonsList.map((u: any) => ({ value: u.id, label: u.name }))
+                        ]}
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
                     ) : (
                       <p className="font-medium text-txt-primary mt-0.5">{selectedLead.assignedUser || 'Unassigned'}</p>
                     )}
                   </div>
                   <div>
                     <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Category</p>
-                    <select
-                      className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
+                    <CustomDropdown
                       value={selectedLead.category || ''}
-                      onChange={(e) =>
+                      onChange={(val: string) =>
                         setSelectedLead({
                           ...selectedLead,
-                          category: e.target.value
+                          category: val
                         })
                       }
-                    >
-                      <option value="">Select Category</option>
-                      {categories.map((c: string) => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', label: 'Select Category' },
+                        ...categories.map((c: string) => ({ value: c, label: c }))
+                      ]}
+                      placeholder="Select Category"
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
                   </div>
                   <div>
                     <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Service Type</p>
-                    <select
-                      className="w-full border rounded-lg px-2.5 py-2 text-xs text-txt-primary bg-card focus:outline-none font-medium"
+                    <CustomDropdown
                       value={selectedLead.serviceType || ''}
-                      onChange={(e) =>
+                      onChange={(val: string) =>
                         setSelectedLead({
                           ...selectedLead,
-                          serviceType: e.target.value
+                          serviceType: val
                         })
                       }
-                    >
-                      <option value="">Select Service Type</option>
-                      <option value="Service Based">Service Based</option>
-                      <option value="Product Based">Product Based</option>
-                    </select>
+                      options={[
+                        { value: '', label: 'Select Service Type' },
+                        { value: 'Service Based', label: 'Service Based' },
+                        { value: 'Product Based', label: 'Product Based' }
+                      ]}
+                      placeholder="Select Service Type"
+                      variant="card"
+                      size="sm"
+                      className="w-full"
+                    />
                   </div>
                   <div>
                     <p className="text-slate-400 font-semibold uppercase text-[10px]">Deal Value (₹)</p>
