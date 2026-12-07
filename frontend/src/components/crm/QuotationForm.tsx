@@ -651,17 +651,17 @@ const handleProductChange = (index: number, productId: string) => {
                 </button>
               </div>
  
-              <div className="overflow-x-auto">
+                           <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-border-crm text-slate-400 font-bold text-[9px] uppercase tracking-wider">
                       <th className="px-3 py-2.5 w-10 text-center">#</th>
-                      <th className="px-3 py-2.5">Product / Service</th>
-                      <th className="px-3 py-2.5">Description</th>
+                      <th className="px-3 py-2.5 min-w-[190px]">Product / Service</th>
+                      <th className="px-3 py-2.5 min-w-[140px]">Description</th>
                       <th className="px-3 py-2.5 w-16 text-center">Qty</th>
                       <th className="px-3 py-2.5 w-24 text-center">Unit Price</th>
                       <th className="px-3 py-2.5 w-16 text-center">Discount %</th>
-                      <th className="px-3 py-2.5 w-20 text-center">Tax (%)</th>
+                      <th className="px-3 py-2.5 w-24 text-center">Tax (%)</th>
                       <th className="px-3 py-2.5 w-24 text-right">Amount</th>
                       <th className="px-3 py-2.5 w-10 text-center"></th>
                     </tr>
@@ -670,6 +670,35 @@ const handleProductChange = (index: number, productId: string) => {
                     {items.map((item, index) => (
                       <tr key={index} className="hover:bg-slate-50/50">
                         <td className="px-3 py-2 text-center text-slate-400 font-medium">{index + 1}</td>
+                        <td className="px-2 py-2 min-w-[190px]">
+                          <CustomDropdown
+                            value={item.productId || ""}
+                            onChange={(val: string) => handleProductChange(index, val)}
+                            options={[
+                              { value: "", label: loadingProducts ? "Loading products..." : "Select Product" },
+                              ...(products.length > 0
+                                ? products.map((product: any) => ({
+                                    value: product.id,
+                                    label: product.name,
+                                  }))
+                                : !loadingProducts
+                                ? [{ value: "__empty__", label: "No active products available", disabled: true }]
+                                : [])
+                            ]}
+                            placeholder={loadingProducts ? "Loading products..." : "Select Product"}
+                            variant="card"
+                            size="xs"
+                            className="w-full"
+                          />
+                        </td>
+                        <td className="px-2 py-2 min-w-[140px]">
+                          <input
+                            placeholder="Optional desc..."
+                            value={item.description}
+                            onChange={(e) => updateItemField(index, "description", e.target.value)}
+                            className="w-full border rounded-lg px-2.5 py-1 focus:outline-none focus:border-indigo-400"
+                          />
+                        </td>
                        <td className="px-2 py-2">
   <CustomDropdown
     value={item.productId || ""}
