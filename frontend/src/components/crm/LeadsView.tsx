@@ -4,9 +4,11 @@ import AssignConfirmModal from './AssignConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect } from 'react';
 
-import { Trash2, X, Plus, Pencil, User, ChevronDown, Loader2 } from 'lucide-react';
+import { Trash2, X, Plus, Pencil, User, ChevronDown, Loader2,MessageCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import WhatsAppSendModal from './WhatsAppSendModal';
+import { useCRM } from '@/context/CRMContext';
 
 interface LeadsViewProps {
   leads: any[];
@@ -47,11 +49,12 @@ export default function LeadsView({
   pagination,
   onPageChange
 }: LeadsViewProps) {
+  const { addToast } = useCRM();
   const router = useRouter();
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
   const userRole = (user?.role || '').toUpperCase().replace(/[\s_]+/g, '_');
   const isAdmin = userRole !== 'USER';
-
+  
   const salespersonsList = settingsUsers.filter((u: any) => {
     const roleStr = (u.role || '').toLowerCase();
     const nameStr = (u.name || '').toLowerCase();
@@ -93,6 +96,7 @@ export default function LeadsView({
       setAssignLoading(false);
     }
   };
+  const [waLead, setWaLead] = useState<any | null>(null);
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [showLeadDrawer, setShowLeadDrawer] = useState(false);
   const [convertLeadId, setConvertLeadId] = useState<string | null>(null);
@@ -336,7 +340,13 @@ export default function LeadsView({
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
-
+<button
+  onClick={() => setWaLead(ld)}
+  className="text-emerald-600 hover:text-emerald-700 p-1 transition cursor-pointer"
+  title="Send WhatsApp Message"
+>
+  <MessageCircle className="w-4 h-4" />
+</button>
                     {/* Delete Button */}
                     {/* Delete Button */}
                     <button
@@ -784,6 +794,14 @@ export default function LeadsView({
         onConfirm={confirmBulkAssign}
       />
     </div>
+    <WhatsAppSendModal
+  isOpen={!!waLead}
+  onClose={() => setWaLead(null)}
+  addToast={addToast}
+  recipientName={waLead?.contactName || ""}
+  phone={waLead?.phone || ""}
+  leadId={waLead?.id}
+/>
       <DeleteConfirmModal
         isOpen={!!leadToDelete}
         onClose={() => setLeadToDelete(null)}

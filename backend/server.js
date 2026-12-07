@@ -42,6 +42,8 @@ const savedFilterRoutes = require("./src/routes/savedFilterRoutes.js");
 const dashboardRoutes = require("./src/routes/dashboardRoutes.js");
 const aiRoutes = require("./src/ai/routes/ai.routes");
 const isProduction = process.env.NODE_ENV === "production";
+const whatsappRoutes = require("./src/routes/whatsappRoutes.js");
+const whatsappWebhookRoutes = require("./src/routes/whatsappWebhookRoutes.js");
 
 if (isProduction) {
   app.set("trust proxy", 1);
@@ -62,7 +64,11 @@ app.use(cors({
   },
   credentials: true
 }));
-app.use(bodyParser.json());
+app.use(bodyParser.json({
+    verify: (req, res, buf) => {
+      req.rawBody = buf;
+    },
+  }));
 app.use((req, res, next) => {
   console.log(req.method, req.originalUrl);
   next();
@@ -98,7 +104,9 @@ orgRouter.use("/:organizationId/opportunities", opportunityRoutes);
 orgRouter.use("/:organizationId/customers", customerRoutes);
 orgRouter.use("/:organizationId/salesteam", salesTeamRoutes);
 orgRouter.use("/:organizationId/users", userRoutes);
-
+orgRouter.use("/:organizationId/whatsapp", whatsappRoutes);
+// Public Meta Webhook endpoint (matches WHATSAPP_WEBHOOK_URL):
+app.use("/api/whatsapp", whatsappWebhookRoutes);
 // Outlook Integration
 orgRouter.use(
   "/:organizationId/outlook-integration",

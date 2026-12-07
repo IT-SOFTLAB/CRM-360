@@ -8,6 +8,7 @@ import {
     ListFilter,
     Search,
     Info,
+    MessageCircle,
     Loader2
 } from "lucide-react";
 import { useCRM } from "../../context/CRMContext";
@@ -15,6 +16,7 @@ import { customerService } from "../../services/customer.service";
 import api from "../../services/api";
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
+import WhatsAppSendModal from './WhatsAppSendModal';
 
 const CustomerView = () => {
     const { customers, user, setCustomers, addToast, settingsUsers = [], loadCRMData } = useCRM();
@@ -40,7 +42,7 @@ const CustomerView = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const [minDealValue, setMinDealValue] = useState("");
     const [maxDealValue, setMaxDealValue] = useState("");
-
+const [waCustomer, setWaCustomer] = useState<any | null>(null);
     // Load Sales Teams to resolve member names
     useEffect(() => {
         if (isManager) {
@@ -251,7 +253,13 @@ const CustomerView = () => {
                                             >
                                                 <Pencil className="w-5 h-5" />
                                             </button>
-
+<button
+  onClick={() => setWaCustomer(customer)}
+  className="text-emerald-600 hover:text-emerald-700 p-1 transition cursor-pointer"
+  title="Send WhatsApp Message"
+>
+  <MessageCircle className="w-5 h-5" />
+</button>
                                             {/* Delete Button */}
                                             {/* Delete Button */}
                                             <button
@@ -413,6 +421,15 @@ const CustomerView = () => {
 
                 </div>
             </div>
+            <WhatsAppSendModal
+  isOpen={!!waCustomer}
+  onClose={() => setWaCustomer(null)}
+  addToast={addToast}
+  recipientName={waCustomer?.customerName || ""}
+  phone={waCustomer?.phone || ""}
+  customerId={waCustomer?.id}
+  opportunityId={waCustomer?.opportunityId}
+/>
             <DeleteConfirmModal
                 isOpen={!!customerToDelete}
                 onClose={() => setCustomerToDelete(null)}

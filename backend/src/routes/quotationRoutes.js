@@ -5,12 +5,15 @@ const router = express.Router({ mergeParams: true });
 
 const quotationController = require("../controllers/quotationController");
 const authenticateJWT = require("../middlewares/authMiddleware");
-
+const whatsappController = require("../controllers/whatsappController");
 router.use(authenticateJWT);
 
 // Create Quotation
 router.post("/", quotationController.createQuotation);
-
+router.post(
+  "/:id/send-whatsapp",
+  whatsappController.sendQuotationOnWhatsApp
+);
 // Get All Quotations
 router.get("/", quotationController.getAllQuotations);
 

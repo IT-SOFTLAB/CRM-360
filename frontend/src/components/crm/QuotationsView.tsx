@@ -3,9 +3,10 @@
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2, Loader2 } from "lucide-react";
+import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2, Loader2, MessageCircle } from "lucide-react";
 import api from '@/services/api';
 import { useCRM } from '@/context/CRMContext';
+import WhatsAppSendModal from './WhatsAppSendModal';
 
 interface QuotationsViewProps {
   quotations: any[];
@@ -78,7 +79,7 @@ export default function QuotationsView({
   const [manualSgstPercent, setManualSgstPercent] = useState<string>("9");
   const [manualIgstPercent, setManualIgstPercent] = useState<string>("0");
   const preventAutoTax = useRef(false);
-
+const [waQuote, setWaQuote] = useState<any | null>(null);
   // Load Sales Teams
   useEffect(() => {
     if (isManager) {
@@ -603,6 +604,12 @@ export default function QuotationsView({
                                 Send
                               </button>
                               <button
+  onClick={() => setWaQuote(quote)}
+  className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/50 cursor-pointer transition-colors duration-150"
+>
+  WhatsApp
+</button>
+                              <button
                                 onClick={() => handlePrint(quote)}
                                 className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/50 cursor-pointer transition-colors duration-150"
                               >
@@ -759,6 +766,13 @@ export default function QuotationsView({
                   {actionLoadingId === selectedQuote.id + '-send' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Send by Outlook
                 </button>
+                <button
+  onClick={() => setWaQuote(selectedQuote)}
+  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer shadow-xs flex items-center gap-1.5"
+>
+  <MessageCircle className="w-3.5 h-3.5" />
+  Send on WhatsApp
+</button>
                 {/* <button
                   onClick={() => window.print()}
                   className="bg-white hover:bg-slate-50 text-txt-primary border border-border-crm font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer shadow-xs"
@@ -1578,7 +1592,17 @@ export default function QuotationsView({
           </div>
         </div>
       )}
-
+<WhatsAppSendModal
+  isOpen={!!waQuote}
+  onClose={() => setWaQuote(null)}
+  addToast={crm.addToast}
+  recipientName={waQuote?.customerNameSnapshot || ""}
+  phone={waQuote?.customerPhoneSnapshot || ""}
+  customerId={waQuote?.customerId}
+  opportunityId={waQuote?.opportunityId}
+  quotation={waQuote}
+  onSuccess={() => crm.loadCRMData?.()}
+/>
     
       <DeleteConfirmModal
         isOpen={!!quoteToDelete}
