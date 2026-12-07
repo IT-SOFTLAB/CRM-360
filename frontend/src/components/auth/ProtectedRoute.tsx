@@ -1,9 +1,9 @@
 'use client';
-
+ 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCRM } from '@/context/CRMContext';
-
+ 
 export default function ProtectedRoute({
   children,
 }: {
@@ -11,14 +11,14 @@ export default function ProtectedRoute({
 }) {
   const { user, authReady } = useCRM();
   const router = useRouter();
-  const loginurl = String(process.env.NEXT_PUBLIC_LOGIN_URL || 'https://crm.itsoftlab360.com/login')
-
+ 
    useEffect(() => {
     if (authReady && !user) {
-      window.location.href = loginurl;
+      router.push("/login")
+      // window.location.href = 'https://www.itsoftlab360.com/login';
     }
   }, [authReady, user, router]);
-
+ 
   if (!authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -26,8 +26,9 @@ export default function ProtectedRoute({
       </div>
     );
   }
-
+ 
   if (!user) return null;
-
+ 
   return <>{children}</>;
 }
+ 
