@@ -397,6 +397,21 @@ model OutlookIntegration {
 
   @@index([organizationId])
 }
+
+model Product {
+  id             String          @id @default(cuid())
+  name           String
+  price          Float
+  organizationId String          @default("orgA")
+  status         String          @default("Active")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  quotationItems QuotationItem[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
 model WhatsAppIntegration {
   id                  String   @id @default(cuid())
   organizationId      String   @unique
@@ -418,66 +433,6 @@ model WhatsAppIntegration {
 model WhatsAppLog {
   id             String   @id @default(cuid())
   wamid          String?  @unique
-  direction      String   @default("OUTBOUND") // OUTBOUND | INBOUND
-  recipientPhone String
-  recipientName  String?
-  messageType    String   @default("text") // text | document | template
-  messageBody    String?
-  templateName   String?
-  mediaId        String?
-  fileName       String?
-  leadId         String?
-  customerId     String?
-  opportunityId  String?
-  quotationId    String?
-  sentByUserId   String?
-  status         String   @default("sent") // sent | delivered | read | failed | received
-  errorMessage   String?
-  sentAt         DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  organizationId String   @default("orgA")
-
-  @@index([organizationId])
-  @@index([leadId])
-  @@index([customerId])
-  @@index([quotationId])
-  @@index([recipientPhone])
-}
-model Product {
-  id             String          @id @default(cuid())
-  name           String
-  price          Float
-  organizationId String          @default("orgA")
-  status         String          @default("Active")
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  quotationItems QuotationItem[]
-
-  @@unique([organizationId, name])
-  @@index([organizationId])
-}
-
-model WhatsAppIntegration {
-  id                  String   @id
-  organizationId      String   @unique
-  appId               String?
-  appSecret           String?
-  accessToken         String
-  phoneNumberId       String
-  businessAccountId   String?
-  businessPortfolioId String?
-  graphVersion        String   @default("v21.0")
-  webhookVerifyToken  String?
-  isConfigured        Boolean  @default(true)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime
-
-  @@index([organizationId])
-}
-
-model WhatsAppLog {
-  id             String   @id
-  wamid          String?  @unique
   direction      String   @default("OUTBOUND")
   recipientPhone String
   recipientName  String?
@@ -494,12 +449,12 @@ model WhatsAppLog {
   status         String   @default("sent")
   errorMessage   String?
   sentAt         DateTime @default(now())
-  updatedAt      DateTime
+  updatedAt      DateTime @updatedAt
   organizationId String   @default("orgA")
 
-  @@index([customerId])
-  @@index([leadId])
   @@index([organizationId])
+  @@index([leadId])
+  @@index([customerId])
   @@index([quotationId])
   @@index([recipientPhone])
 }
