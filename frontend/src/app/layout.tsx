@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import ClientLayout from "@/components/crm/ClientLayout";
-import AIAssistant from "@/components/ai/AIAssistant"; 
-
+import AIAssistant from "@/components/ai/AIAssistant";
+ 
 export const metadata: Metadata = {
   title: "CRM 360",
   description: "IT 360 CRM",
 };
-
+ 
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -32,12 +32,12 @@ export default function RootLayout({
           }}
         />
       </head>
-
+ 
       <body className="font-sans h-full antialiased bg-bg-main text-txt-primary">
         <ClientLayout>
           {children}
-
-          
+ 
+         
           <AIAssistant />
         </ClientLayout>
       </body>

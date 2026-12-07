@@ -1,13 +1,13 @@
 "use client";
-
+ 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCRM } from '@/context/CRMContext';
-
+ 
 export default function RootPage() {
   const { user, authReady } = useCRM();
   const router = useRouter();
-
+ 
   useEffect(() => {
     if (authReady) {
       if (user) {
@@ -19,7 +19,7 @@ export default function RootPage() {
       }
     }
   }, [user, authReady, router]);
-
+ 
   return (
     <div className="min-h-screen bg-bg-main flex items-center justify-center">
       <div className="text-center space-y-4">
@@ -29,3 +29,5 @@ export default function RootPage() {
     </div>
   );
 }
+ 
+ 

@@ -15,6 +15,7 @@ export interface AuthContextType {
   user: User | null;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
   authMode: 'login' | 'register' | 'setup' | 'forgotPassword';
+  authMode: 'login' | 'register' | 'setup' | 'forgotPassword';
   setAuthMode: React.Dispatch<React.SetStateAction<'login' | 'register' | 'setup' | 'forgotPassword'>>;
   authForm: AuthForm;
   setAuthForm: React.Dispatch<React.SetStateAction<AuthForm>>;
@@ -29,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [mounted, setMounted] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgotPassword' | 'setup'>('login');
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgotPassword' | 'setup'>('login');
   const [authForm, setAuthForm] = useState<AuthForm>(DEFAULT_AUTH_FORM);
 
@@ -170,3 +172,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
+ 

@@ -1,7 +1,10 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const { getCache, setCache, deletePatternCache } = require('../config/redisCache');
-
+const {
+  validatePhone,
+  validateLinkedIn
+} = require('../utils/contactValidation');
 const invalidateLeadCache = async (organizationId) => {
   if (!organizationId) return;
   await deletePatternCache(`crm:leads:${organizationId}:*`);
@@ -10,11 +13,80 @@ const invalidateLeadCache = async (organizationId) => {
   await deletePatternCache(`crm:dashboard:${organizationId}:*`);
 };
 
+
+// ==========================================
+// CREATE LEAD ASSIGNMENT NOTIFICATION
+// ==========================================
+
+const createLeadAssignmentNotification = async (
+  assignedUserId,
+  organizationId,
+  title,
+  message
+) => {
+  try {
+    if (!assignedUserId || !organizationId) return;
+
+    // Verify that the assigned employee belongs to this organization
+    const employee = await prisma.user.findFirst({
+      where: {
+        id: assignedUserId,
+        organizationId
+      },
+      select: {
+        id: true
+      }
+    });
+
+    if (!employee) {
+      console.warn(
+        "Lead notification skipped: Employee not found in organization."
+      );
+      return;
+    }
+
+    await prisma.notification.create({
+      data: {
+        userId: employee.id,
+        title,
+        message,
+        read: false
+      }
+    });
+
+    console.log(
+      `Lead assignment notification created for user: ${employee.id}`
+    );
+
+  } catch (error) {
+    console.error(
+      "Lead assignment notification error:",
+      error
+    );
+  }
+};
+
+
 const createLead = async (req, res) => {
   try {
     const now = new Date();
     const user = req.user;
 
+        // Validate phone number if provided
+    if (req.body.phone && !validatePhone(req.body.phone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Phone number must be a valid 10-digit Indian mobile number."
+      });
+    }
+
+    // Validate LinkedIn profile URL if provided
+    if (req.body.linkedinId && !validateLinkedIn(req.body.linkedinId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid LinkedIn profile URL."
+      });
+    }
     // Fallback to creator user if assignee is not explicitly specified in req.body
     const assignedUserId = req.body.assignedUserId || user.id;
     const assignedUser = req.body.assignedUser || user.name;
@@ -67,6 +139,19 @@ const createLead = async (req, res) => {
         console.error("Error sending assignment email in createLead:", err);
       });
     }
+
+// Create in-app notification for assigned employee
+if (assignedUserId && assignedUserId !== user.id) {
+  await createLeadAssignmentNotification(
+    assignedUserId,
+    req.organizationId,
+    "New Lead Assigned",
+    `You have been assigned a new lead: ${lead.contactName}${
+      lead.company ? ` (${lead.company})` : ""
+    }.`
+  );
+}
+
    await invalidateLeadCache(req.organizationId);
   res.status(201).json(lead);
     
@@ -204,6 +289,30 @@ const updateLead = async (req, res) => {
   try {
     const { id } = req.params;
 
+    // Validate phone only when it is included in the update request
+    if (
+      req.body.phone !== undefined &&
+      req.body.phone !== null &&
+      req.body.phone !== "" &&
+      !validatePhone(req.body.phone)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Phone number must be a valid 10-digit Indian mobile number."
+      });
+    }
+
+    // Validate LinkedIn ID only when it is included
+    if (
+      req.body.linkedinId &&
+      !validateLinkedIn(req.body.linkedinId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid LinkedIn profile URL."
+      });
+    }
+
     // Get current lead to check if assignee changed
     const currentLead = await prisma.lead.findFirst({
       where: { id, organizationId: req.organizationId }
@@ -214,18 +323,18 @@ const updateLead = async (req, res) => {
     let finalAssignedUserId = req.body.assignedUserId;
 
     // Resolve user if either assignedUserId or assignedUser is missing
-    if (finalAssignedUserId && !finalAssignedUser) {
-      const u = await prisma.user.findUnique({ where: { id: finalAssignedUserId } });
-      if (u) finalAssignedUser = u.name;
-    } else if (finalAssignedUser && !finalAssignedUserId) {
-      const u = await prisma.user.findFirst({
-        where: {
-          name: { equals: finalAssignedUser, mode: 'insensitive' },
-          organizationId: req.organizationId
-        }
-      });
-      if (u) finalAssignedUserId = u.id;
+   if (finalAssignedUserId && !finalAssignedUser) {
+  const u = await prisma.user.findFirst({
+    where: {
+      id: finalAssignedUserId,
+      organizationId: req.organizationId
     }
+  });
+
+  if (u) {
+    finalAssignedUser = u.name;
+  }
+}
 
     const lead = await prisma.lead.update({
       where: {
@@ -262,6 +371,18 @@ const updateLead = async (req, res) => {
         console.error("Error sending single lead assign email:", err);
       });
     }
+
+    // Create notification only when assignment changes
+if (assignedUserIdChanged) {
+  await createLeadAssignmentNotification(
+    lead.assignedUserId,
+    req.organizationId,
+    "New Lead Assigned",
+    `A lead has been assigned to you: ${lead.contactName}${
+      lead.company ? ` (${lead.company})` : ""
+    }.`
+  );
+}
 
     // Also update associated opportunity and customer if key fields or salesperson change
     const oppUpdateData = {};
@@ -314,6 +435,7 @@ const updateLead = async (req, res) => {
               company: lead.company,
               email: lead.email,
               phone: lead.phone,
+              linkedinId: lead.linkedinId,
               dealValue: lead.dealValue || 0,
               stage: lead.status || 'New',
               assignedSalesperson: lead.assignedUser,
@@ -592,6 +714,21 @@ const importLeads = async (req, res) => {
           })()
         };
 
+// Validate imported phone number
+if (leadData.phone && !validatePhone(leadData.phone)) {
+  invalidSkipped++;
+  continue;
+}
+
+// Validate imported LinkedIn profile
+if (
+  leadData.linkedinId &&
+  !validateLinkedIn(leadData.linkedinId)
+) {
+  invalidSkipped++;
+  continue;
+}
+
         // 3. Check duplicate against existing DB records
         // and previously processed rows in this upload
         const leadKey = generateLeadKey(leadData);
@@ -712,10 +849,23 @@ const bulkAssignLeads = async (req, res) => {
     }
 
     // Resolve user if missing assignedUser or assignedUserId
-    if (assignedUserId && !assignedUser) {
-      const u = await prisma.user.findUnique({ where: { id: assignedUserId } });
-      if (u) assignedUser = u.name;
-    } else if (assignedUser && !assignedUserId) {
+  if (assignedUserId) {
+  const u = await prisma.user.findFirst({
+    where: {
+      id: assignedUserId,
+      organizationId: req.organizationId
+    }
+  });
+
+  if (!u) {
+    return res.status(404).json({
+      success: false,
+      message: "Assigned employee not found in this organization."
+    });
+  }
+
+  assignedUser = u.name;
+}else if (assignedUser && !assignedUserId) {
       const u = await prisma.user.findFirst({
         where: {
           name: { equals: assignedUser, mode: 'insensitive' },
@@ -737,9 +887,11 @@ const bulkAssignLeads = async (req, res) => {
         company: true,
         email: true,
         phone: true,
+        linkedinId: true,
         status: true,
         dealValue: true,
-        createdAt: true
+        createdAt: true,
+        assignedUserId: true
       }
     });
 
@@ -785,6 +937,7 @@ const bulkAssignLeads = async (req, res) => {
             company: l.company,
             email: l.email,
             phone: l.phone,
+            linkedinId: l.linkedinId,
             dealValue: l.dealValue || 0,
             stage: l.status || 'New',
             assignedSalesperson: assignedUser,
@@ -819,6 +972,29 @@ const bulkAssignLeads = async (req, res) => {
       });
     }
    
+
+// ==========================================
+// CREATE BULK LEAD ASSIGNMENT NOTIFICATION
+// ==========================================
+
+const newlyAssignedLeads = leadsForEmail.filter(
+  lead => lead.assignedUserId !== assignedUserId
+);
+
+if (
+  assignedUserId &&
+  assignedUserId !== req.user.id &&
+  newlyAssignedLeads.length > 0
+) {
+  await createLeadAssignmentNotification(
+    assignedUserId,
+    req.organizationId,
+    "New Leads Assigned",
+    `You have been assigned ${newlyAssignedLeads.length} new lead(s).`
+  );
+}
+
+
     await invalidateLeadCache(req.organizationId);
     res.status(200).json({ success: true, message: `Successfully assigned ${ids.length} leads`, updatedCount: updated.count });
   } catch (error) {

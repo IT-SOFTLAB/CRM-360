@@ -456,3 +456,50 @@ model Product {
   @@unique([organizationId, name])
   @@index([organizationId])
 }
+
+model WhatsAppIntegration {
+  id                  String   @id
+  organizationId      String   @unique
+  appId               String?
+  appSecret           String?
+  accessToken         String
+  phoneNumberId       String
+  businessAccountId   String?
+  businessPortfolioId String?
+  graphVersion        String   @default("v21.0")
+  webhookVerifyToken  String?
+  isConfigured        Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime
+
+  @@index([organizationId])
+}
+
+model WhatsAppLog {
+  id             String   @id
+  wamid          String?  @unique
+  direction      String   @default("OUTBOUND")
+  recipientPhone String
+  recipientName  String?
+  messageType    String   @default("text")
+  messageBody    String?
+  templateName   String?
+  mediaId        String?
+  fileName       String?
+  leadId         String?
+  customerId     String?
+  opportunityId  String?
+  quotationId    String?
+  sentByUserId   String?
+  status         String   @default("sent")
+  errorMessage   String?
+  sentAt         DateTime @default(now())
+  updatedAt      DateTime
+  organizationId String   @default("orgA")
+
+  @@index([customerId])
+  @@index([leadId])
+  @@index([organizationId])
+  @@index([quotationId])
+  @@index([recipientPhone])
+}

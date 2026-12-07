@@ -306,59 +306,67 @@ const fileInputRef = useRef<HTMLInputElement>(null);
       }
     }
   };
-const handleComposeSend = async (
-    e: React.FormEvent
-) => {
-
+  const handleComposeSend = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (
-        !composeForm.to ||
-        !composeForm.subject ||
-        !composeForm.body
-    ) {
-        return;
+    if (!composeForm.to || !composeForm.subject || !composeForm.body) {
+      toastCtx?.addToast("error", "Please fill in recipient, subject, and body.");
+      return;
     }
 
     setComposeSendLoading(true);
     try {
+      const formData = new FormData();
+      formData.append("to", composeForm.to);
+      formData.append("cc", composeForm.cc);
+      formData.append("bcc", composeForm.bcc);
+      formData.append("subject", composeForm.subject);
+      formData.append("body", composeForm.body);
 
-        const formData = new FormData();
+      attachments.forEach((file) => {
+        formData.append("attachments", file);
+      });
 
-        formData.append("to", composeForm.to);
-        formData.append("cc", composeForm.cc);
-        formData.append("bcc", composeForm.bcc);
-        formData.append("subject", composeForm.subject);
-        formData.append("body", composeForm.body);
+      const res = await emailService.sendEmail(formData);
 
-        attachments.forEach(file => {
-            formData.append("attachments", file);
-        });
+      // Check if backend returned an error response
+      if (res && (res.error === true || res.success === false)) {
+        toastCtx?.addToast("error", res.message || "Failed to send email.");
+        return;
+      }
 
-        await emailService.sendEmail(formData);
+      // Reset form state
+      setComposeForm({
+        to: "",
+        cc: "",
+        bcc: "",
+        subject: "",
+        body: ""
+      });
 
-        setComposeForm({
-            to: "",
-            cc: "",
-            bcc: "",
-            subject: "",
-            body: ""
-        });
+      setAttachments([]);
 
-        setAttachments([]);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
 
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
+      // Close the compose modal
+      setShowCompose(false);
 
-        setShowCompose(false);
+      // Show success notification to the user
+      toastCtx?.addToast("success", "Email sent successfully!");
 
-    } catch (err) {
-        console.error(err);
-    } finally {
-        setComposeSendLoading(false);
+      // Optionally refresh the sent folder and logs
+      if (loadSent) await loadSent();
+      if (loadEmailLogs) await loadEmailLogs();
+
+    } catch (err: any) {
+      console.error("Error sending email:", err);
+      const errMsg =
+        err.response?.data?.message || err.message || "Failed to send email.";
+      toastCtx?.addToast("error", errMsg);
     }
-};
+  };
 const handleSaveDraft = async () => {
 
   setDraftLoading(true);

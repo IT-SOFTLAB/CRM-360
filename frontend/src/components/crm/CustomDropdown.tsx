@@ -1,15 +1,15 @@
 "use client";
-
+ 
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
-
+ 
 export interface DropdownOption {
   value: string | number;
   label: React.ReactNode;
   icon?: React.ReactNode;
   group?: string;
 }
-
+ 
 interface CustomDropdownProps {
   value: string | number;
   onChange: (value: any) => void;
@@ -24,7 +24,7 @@ interface CustomDropdownProps {
   dropdownClassName?: string;
   disabled?: boolean;
 }
-
+ 
 export default function CustomDropdown({
   value,
   onChange,
@@ -41,7 +41,7 @@ export default function CustomDropdown({
 }: CustomDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
+ 
   // Normalize options into DropdownOption array
   const normalizedOptions: DropdownOption[] = options.map((opt) => {
     if (typeof opt === 'string' || typeof opt === 'number') {
@@ -49,44 +49,44 @@ export default function CustomDropdown({
     }
     return opt;
   });
-
+ 
   const selectedOption = normalizedOptions.find(
     (opt) => String(opt.value) === String(value)
   );
-
+ 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
-
+ 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsOpen(false);
       }
     };
-
+ 
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
     }
-
+ 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
-
+ 
   const isPrimary = variant === 'primary';
-
+ 
   const sizeClasses =
     size === 'xs'
       ? 'px-2.5 py-1 text-[11px]'
       : size === 'sm'
       ? 'px-3 py-1.5 text-xs'
       : 'px-3.5 py-2 text-xs';
-
+ 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
       {/* Trigger Button - exactly styled like the user reference */}
@@ -114,7 +114,7 @@ export default function CustomDropdown({
           } ${isPrimary ? 'text-white' : 'text-txt-secondary'}`}
         />
       </button>
-
+ 
       {/* Dropdown Menu Popover - modern rounded floating card */}
       {isOpen && (
         <div
@@ -126,7 +126,7 @@ export default function CustomDropdown({
               const isSelected = String(opt.value) === String(value);
               const prevOpt = idx > 0 ? normalizedOptions[idx - 1] : null;
               const isNewGroup = opt.group && (!prevOpt || prevOpt.group !== opt.group);
-
+ 
               return (
                 <React.Fragment key={`${String(opt.value)}-${idx}`}>
                   {isNewGroup && (
