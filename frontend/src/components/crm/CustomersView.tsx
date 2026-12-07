@@ -29,7 +29,9 @@ const CustomerView = () => {
     const [customerToDelete, setCustomerToDelete] = useState<any | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [updateLoading, setUpdateLoading] = useState(false);
-
+const [customerErrors, setCustomerErrors] = useState({
+  phone: ""
+});
     const salespersonsList = useMemo(() => {
         return settingsUsers.filter((u: any) => {
             const roleStr = (u.role || '').toLowerCase();
@@ -356,6 +358,36 @@ const [waCustomer, setWaCustomer] = useState<any | null>(null);
                                                     }
                                                 />
                                             </div>
+                                            <div>
+  <p className="text-slate-400 font-semibold uppercase text-[10px]">
+    Phone
+  </p>
+
+  <input
+    type="tel"
+    inputMode="numeric"
+    maxLength={10}
+    placeholder="Enter 10-digit mobile number"
+    className="w-full border rounded-lg px-3 py-2"
+    value={selectedCustomer.phone || ""}
+    onChange={(e) => {
+      const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+
+      setSelectedCustomer({
+        ...selectedCustomer,
+        phone: value
+      });
+
+      setCustomerErrors({ phone: "" });
+    }}
+  />
+
+  {customerErrors.phone && (
+    <p className="text-red-500 text-xs mt-1">
+      {customerErrors.phone}
+    </p>
+  )}
+</div>
                                             <div>
                                                 <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Salesperson</p>
                                                 {userRole !== 'USER' ? (

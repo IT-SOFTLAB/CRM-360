@@ -44,6 +44,7 @@ const aiRoutes = require("./src/ai/routes/ai.routes");
 const isProduction = process.env.NODE_ENV === "production";
 const whatsappRoutes = require("./src/routes/whatsappRoutes.js");
 const whatsappWebhookRoutes = require("./src/routes/whatsappWebhookRoutes.js");
+const { getCategories, saveCategories } = require("./src/config/categoryStore");
 
 if (isProduction) {
   app.set("trust proxy", 1);

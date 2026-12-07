@@ -11,7 +11,9 @@ import {
   Pencil,
   User,
   ChevronDown,
-  Phone
+  Phone,
+   Loader2,
+   MessageCircle
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import DeleteConfirmModal from './DeleteConfirmModal';
@@ -419,17 +421,22 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                     <Pencil className="w-4 h-4" />
                   </button>
 
-                  {/* Delete Button */}
                   <button
-                    onClick={() => {
-                      if (!window.confirm("Delete this lead?")) return;
-                      onDeleteLead(ld.id);
-                    }}
-                    className="text-red-500 hover:text-red-700 p-1 transition cursor-pointer"
-                    title="Delete Lead"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+  onClick={() => setWaLead(ld)}
+  className="text-emerald-600 hover:text-emerald-700 p-1 transition cursor-pointer"
+  title="Send WhatsApp Message"
+>
+  <MessageCircle className="w-4 h-4" />
+</button>
+                    {/* Delete Button */}
+                    {/* Delete Button */}
+                    <button
+                      onClick={() => setLeadToDelete(ld)}
+                      className="text-red-500 hover:text-red-700 p-1 transition cursor-pointer"
+                      title="Delete Lead"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
 
                   </td>
 
@@ -485,7 +492,72 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
             </div>
           </div>
         )}
-
+        <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Assigned Representative</p>
+                      {isAdmin ? (
+                        <CustomDropdown
+                          value={selectedLead.assignedUserId || ''}
+                          onChange={(val: string) => {
+                            const foundUser = settingsUsers.find((u: any) => u.id === val);
+                            setSelectedLead({
+                              ...selectedLead,
+                              assignedUserId: val || null,
+                              assignedUser: foundUser ? foundUser.name : 'Unassigned'
+                            });
+                          }}
+                          options={[
+                            { value: '', label: 'Unassigned' },
+                            ...salespersonsList.map((u: any) => ({ value: u.id, label: u.name }))
+                          ]}
+                          variant="card"
+                          size="sm"
+                          className="w-full"
+                        />
+                      ) : (
+                        <p className="font-medium text-txt-primary mt-0.5">{selectedLead.assignedUser || 'Unassigned'}</p>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Category</p>
+                      <CustomDropdown
+                        value={selectedLead.category || ''}
+                        onChange={(val: string) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            category: val
+                          })
+                        }
+                        options={[
+                          { value: '', label: 'Select Category' },
+                          ...categories.map((c: string) => ({ value: c, label: c }))
+                        ]}
+                        placeholder="Select Category"
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Service Type</p>
+                      <CustomDropdown
+                        value={selectedLead.serviceType || ''}
+                        onChange={(val: string) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            serviceType: val
+                          })
+                        }
+                        options={[
+                          { value: '', label: 'Select Service Type' },
+                          { value: 'Service Based', label: 'Service Based' },
+                          { value: 'Product Based', label: 'Product Based' }
+                        ]}
+                        placeholder="Select Service Type"
+                        variant="card"
+                        size="sm"
+                        className="w-full"
+                      />
+                    </div>
         {/* Sliding Lead Detail Drawer */}
         {
           showLeadDrawer && selectedLead && (
@@ -698,7 +770,9 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
               </div>
               <div className="border-t border-border-crm pt-4 flex gap-2 shrink-0">
               <button
+              disabled={updateLoading}
   onClick={() => {
+    
     const newErrors = {
       phone: "",
       linkedinId: ""
@@ -1001,7 +1075,16 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
     </div>
   </div>
 )}
-
+<AssignConfirmModal
+        isOpen={assignModal.isOpen}
+        onClose={() => setAssignModal({ isOpen: false, userId: '', userName: '' })}
+        title="Assign leads?"
+        itemCount={selectedLeadIds.length}
+        itemName="leads"
+        assigneeName={assignModal.userName}
+        loading={assignLoading}
+        onConfirm={confirmBulkAssign}
+      />
 
     </div>
     <WhatsAppSendModal
