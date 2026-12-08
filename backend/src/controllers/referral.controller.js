@@ -94,7 +94,8 @@ exports.createReferral = async(req,res)=>{
             referredEmail,
             referredPhone,
             rewardType,
-            rewardValue
+            rewardValue,
+            currency
         } = req.body;
 
 // Validate referred phone number
@@ -136,6 +137,7 @@ if (!validatePhone(referredPhone)) {
               referredPhone,
               rewardType,
               rewardValue:Number(rewardValue),
+              currency: (currency || "INR").trim() || "INR",
               createdBy: req.user?.name || "System",
               createdById: req.user?.id || null,
               organizationId: req.organizationId,

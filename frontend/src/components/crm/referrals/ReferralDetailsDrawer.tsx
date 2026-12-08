@@ -15,6 +15,7 @@ import {
   Trash2,
   Loader2
 } from "lucide-react";
+import { formatCurrency } from "@/utils/currency";
 
 interface Props {
   referral: any;
@@ -198,7 +199,7 @@ export default function ReferralDetailsDrawer({
 
               <div className="text-red-400">
 
-                ₹ {referral.rewardValue}
+                {formatCurrency(referral.rewardValue || 0, referral.currency)}
 
               </div>
 

@@ -17,6 +17,7 @@ import api from "../../services/api";
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import WhatsAppSendModal from './WhatsAppSendModal';
+import { formatCurrency } from '../../utils/currency';
 
 const CustomerView = () => {
     const { customers, user, setCustomers, addToast, settingsUsers = [], loadCRMData } = useCRM();
@@ -237,7 +238,7 @@ const [waCustomer, setWaCustomer] = useState<any | null>(null);
                                         <td className="px-8 py-5 font-semibold text-txt-primary">{customer.assignedSalesperson || 'Unassigned'}</td>
                                         <td className="px-8 py-5">
                                             <span className="px-2.5 py-1 rounded-md text-xs font-bold border bg-emerald-50 border-emerald-200 text-success whitespace-nowrap">
-                                                ₹{customer.dealValue}
+                                                {formatCurrency(customer.dealValue, customer.currency)}
                                             </span>
                                         </td>
                                         <td
@@ -325,7 +326,7 @@ const [waCustomer, setWaCustomer] = useState<any | null>(null);
                                             />
                                             <div className="flex flex-wrap gap-1 mt-2 px-3">
                                                 <span className="bg-emerald-50 text-success border border-emerald-100 text-[10px] px-2 py-0.5 rounded font-semibold whitespace-nowrap">
-                                                    ₹{selectedCustomer.dealValue}
+                                                    {formatCurrency(selectedCustomer.dealValue, selectedCustomer.currency)}
                                                 </span>
                                             </div>
                                         </div>

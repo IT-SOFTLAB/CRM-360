@@ -2,6 +2,8 @@
 
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
+import CurrencyDropdown from './CurrencyDropdown';
+import { getCurrencySymbol } from '@/utils/currency';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Plus, X, ListFilter, User, MapPin, Calendar, Percent, FileText, Mail, Phone, Trash2, Loader2, MessageCircle } from "lucide-react";
 import api from '@/services/api';
@@ -456,12 +458,6 @@ const [waQuote, setWaQuote] = useState<any | null>(null);
     } finally {
       setActionLoadingId(null);
     }
-  };
-
-  const getCurrencySymbol = (curr: string) => {
-    if (curr === "USD") return "$";
-    if (curr === "EUR") return "€";
-    return "₹";
   };
 
   const formatQuotationDateTime = (dateStr: string) => {
@@ -1244,34 +1240,12 @@ const [waQuote, setWaQuote] = useState<any | null>(null);
                     </div>
                     <div>
                       <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Currency</label>
-                      <CustomDropdown
-                        value={["INR", "USD", "EUR"].includes(quoteForm.currency) ? quoteForm.currency : "Other"}
-                        onChange={(val: string) => {
-                          if (val === "Other") {
-                            setQuoteForm({ ...quoteForm, currency: "" });
-                          } else {
-                            setQuoteForm({ ...quoteForm, currency: val });
-                          }
-                        }}
-                        options={[
-                          { value: "INR", label: "INR (₹)" },
-                          { value: "USD", label: "USD ($)" },
-                          { value: "EUR", label: "EUR (€)" },
-                          { value: "Other", label: "Other (Custom)" }
-                        ]}
-                        variant="card"
+                      <CurrencyDropdown
+                        value={quoteForm.currency}
+                        onChange={(val: string) => setQuoteForm({ ...quoteForm, currency: val })}
                         size="sm"
                         className="w-full"
                       />
-                      {!["INR", "USD", "EUR"].includes(quoteForm.currency) && (
-                        <input
-                          type="text"
-                          className="crm-input mt-2"
-                          placeholder="Enter custom currency (e.g. GBP)..."
-                          value={quoteForm.currency}
-                          onChange={(e) => setQuoteForm({ ...quoteForm, currency: e.target.value })}
-                        />
-                      )}
                     </div>
                   </div>
                   <div>

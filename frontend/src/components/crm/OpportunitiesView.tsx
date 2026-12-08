@@ -2,6 +2,8 @@
 
 import AssignConfirmModal from './AssignConfirmModal';
 import CustomDropdown from './CustomDropdown';
+import CurrencyDropdown from './CurrencyDropdown';
+import { formatCurrency } from '@/utils/currency';
 
 import React, { useState, useRef } from 'react';
 import { ChevronRight, ChevronDown, Trash2, Plus, X, Briefcase, Calendar, DollarSign, User, Mail, Phone, Tag, Clipboard, Info, CheckCircle2, List, LayoutGrid, Star, Clock, Upload, Loader2 } from 'lucide-react';
@@ -873,7 +875,7 @@ const handleBulkDelete = async () => {
 
                       {/* Deal Value */}
                       <div className="text-[12px] font-semibold text-txt-primary leading-none">
-                        ₹{Number(opp.dealValue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatCurrency(opp.dealValue || 0, opp.currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
 
                       {/* Customer / Company */}
@@ -1024,7 +1026,7 @@ const handleBulkDelete = async () => {
                         </div>
                       </td>
                       <td className="py-3.5 px-4 font-extrabold text-primary whitespace-nowrap">
-                        ₹{opp.dealValue.toLocaleString()}
+                        {formatCurrency(opp.dealValue || 0, opp.currency)}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex flex-wrap gap-1 max-w-[160px]">
@@ -1338,25 +1340,44 @@ const handleBulkDelete = async () => {
                       )}
                     </div>
                     <div>
-                      <p className="text-slate-400 font-semibold uppercase text-[9px] mb-1">Deal Value (₹)</p>
-                      <input
-                        type="number"
-                        min="0"
-                        value={selectedOpp.dealValue ?? 0}
-                        onChange={async (e) => {
-                          const val = Number(e.target.value);
-                          setSelectedOpp({
-                            ...selectedOpp,
-                            dealValue: val
-                          });
-                          if (onUpdateOpportunity) {
-                            await onUpdateOpportunity(selectedOpp.id, {
+                      <p className="text-slate-400 font-semibold uppercase text-[9px] mb-1">Deal Value</p>
+                      <div className="flex items-start gap-1.5">
+                        <CurrencyDropdown
+                          value={selectedOpp.currency || 'INR'}
+                          onChange={async (val: string) => {
+                            setSelectedOpp({
+                              ...selectedOpp,
+                              currency: val
+                            });
+                            if (onUpdateOpportunity && val.trim()) {
+                              await onUpdateOpportunity(selectedOpp.id, {
+                                currency: val.trim()
+                              });
+                            }
+                          }}
+                          size="xs"
+                          variant="compact"
+                          className="w-[84px] shrink-0"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          value={selectedOpp.dealValue ?? 0}
+                          onChange={async (e) => {
+                            const val = Number(e.target.value);
+                            setSelectedOpp({
+                              ...selectedOpp,
                               dealValue: val
                             });
-                          }
-                        }}
-                        className="w-full border border-border-crm bg-bg-main dark:bg-slate-900 rounded-lg px-2.5 py-1 text-xs focus:outline-none text-txt-primary bg-white dark:bg-slate-800"
-                      />
+                            if (onUpdateOpportunity) {
+                              await onUpdateOpportunity(selectedOpp.id, {
+                                dealValue: val
+                              });
+                            }
+                          }}
+                          className="flex-1 min-w-0 border border-border-crm bg-bg-main dark:bg-slate-900 rounded-xl px-2.5 py-1 text-xs focus:outline-none text-txt-primary bg-white dark:bg-slate-800"
+                        />
+                      </div>
                     </div>
                     <div>
                       <p className="text-slate-400 font-semibold uppercase text-[9px] mb-1">Category</p>

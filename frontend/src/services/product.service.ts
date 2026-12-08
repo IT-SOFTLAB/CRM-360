@@ -4,6 +4,7 @@ export interface Product {
   id: string;
   name: string;
   price: number;
+  currency?: string;
   organizationId: string;
   status: 'Active' | 'Inactive';
   createdAt: string;
@@ -13,6 +14,7 @@ export interface Product {
 export interface ProductData {
   name: string;
   price: number;
+  currency?: string;
 }
 
 export const productService = {

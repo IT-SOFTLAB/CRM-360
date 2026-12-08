@@ -3,11 +3,11 @@ import CustomDropdown from "../CustomDropdown";
 import {
   Building2,
   Calendar,
-  IndianRupee,
   MoveRight,
   User,
 } from "lucide-react";
 import { Draggable } from "@hello-pangea/dnd";
+import { formatCurrency } from "@/utils/currency";
 
 interface Props {
   referral: any;
@@ -91,11 +91,7 @@ export default function ReferralCard({
 
           <div className="flex justify-between items-center mb-3">
             <div className="flex items-center gap-1 font-semibold text-primary">
-              <IndianRupee size={14} />
-
-              {Number(
-                referral.rewardValue || 0
-              ).toLocaleString()}
+              {formatCurrency(referral.rewardValue || 0, referral.currency)}
             </div>
 
             {referral.referralRewards?.some((r: any) => r.paid) ? (

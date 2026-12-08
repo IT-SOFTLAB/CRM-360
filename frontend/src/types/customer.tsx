@@ -6,5 +6,6 @@ export interface Customer {
   phone: string;
   assignedSalesperson?: string;
   dealValue: number;
+  currency?: string;
   opportunityId?: string;
 }

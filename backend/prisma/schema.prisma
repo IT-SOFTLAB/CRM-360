@@ -73,6 +73,7 @@ model Lead {
   source          String?
   linkedinId      String?
   dealValue       Float    @default(0)
+  currency        String   @default("INR")
   organizationId  String   @default("orgA")
   externalLeadId  String?
   assignedUserRel User?    @relation(fields: [assignedUserId], references: [id])
@@ -133,6 +134,7 @@ model Referral {
   referredPhone     String?
   rewardType        String
   rewardValue       Float
+  currency          String            @default("INR")
   rewardApproved    Boolean           @default(false)
   currentStageId    String
   createdAt         DateTime          @default(now())
@@ -178,6 +180,7 @@ model Opportunity {
   email                  String?
   phone                  String?
   dealValue              Float
+  currency               String    @default("INR")
   stage                  String    @default("New")
   stageId                String?
   assignedSalesperson    String?
@@ -203,6 +206,7 @@ model Customer {
   email                  String?
   phone                  String?
   dealValue              Float
+  currency               String   @default("INR")
   assignedSalesperson    String?
   status                 String   @default("Active")
   joinedAt               DateTime @default(now())
@@ -402,6 +406,7 @@ model Product {
   id             String          @id @default(cuid())
   name           String
   price          Float
+  currency       String          @default("INR")
   organizationId String          @default("orgA")
   status         String          @default("Active")
   createdAt      DateTime        @default(now())

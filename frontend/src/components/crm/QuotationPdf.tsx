@@ -6,20 +6,11 @@ import {
   Percent,
   FileText,
 } from "lucide-react";
+import { getCurrencySymbol } from "../../utils/currency";
 interface QuotationPdfProps {
   quotation: any;
   companyBranding?: any;
 }
-const getCurrencySymbol = (currency: string) => {
-  switch (currency) {
-    case "USD":
-      return "$";
-    case "EUR":
-      return "€";
-    default:
-      return "₹";
-  }
-};
 
 const formatQuotationDate = (dateStr: string) => {
   if (!dateStr) return "-";

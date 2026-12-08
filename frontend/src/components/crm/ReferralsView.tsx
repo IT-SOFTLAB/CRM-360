@@ -3,6 +3,7 @@ import { Check, ChevronRight, Plus } from 'lucide-react';
 import ReferralPipelineBoard from "./referrals/ReferralPipelineBoard";
 import ReferralDetailsDrawer from "./referrals/ReferralDetailsDrawer";
 import AddStageModal from "./referrals/AddStageModal";
+import CurrencyDropdown from "./CurrencyDropdown";
 interface ReferralsViewProps {
  
   referrals:any[];
@@ -329,12 +330,21 @@ dashboard?.qualifiedLeads ?? 0
                 </div>
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1">Reward Value</label>
-                  <input
-                    type="text" required
-                    className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none bg-white dark:bg-slate-800"
-                   value={referralForm.rewardValue || ""}
-                    onChange={e => setReferralForm({ ...referralForm, rewardValue: e.target.value })}
-                  />
+                  <div className="flex items-start gap-2">
+                    <CurrencyDropdown
+                      value={referralForm.currency || "INR"}
+                      onChange={(val: string) => setReferralForm({ ...referralForm, currency: val })}
+                      size="md"
+                      variant="compact"
+                      className="w-[92px] shrink-0"
+                    />
+                    <input
+                      type="text" required
+                      className="flex-1 min-w-0 border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none bg-white dark:bg-slate-800"
+                     value={referralForm.rewardValue || ""}
+                      onChange={e => setReferralForm({ ...referralForm, rewardValue: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
  

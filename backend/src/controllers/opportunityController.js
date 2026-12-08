@@ -126,6 +126,7 @@ exports.createOpportunity = async (req, res) => {
             email,
             phone,
             dealValue,
+            currency,
             assignedSalesperson,
             expectedClosing,
             linkedinId
@@ -165,6 +166,8 @@ if (linkedinId && !validateLinkedIn(linkedinId)) {
                 linkedinId,
 
                 dealValue: Number(dealValue),
+
+                currency: (currency || "INR").trim() || "INR",
 
                 assignedSalesperson,
 
@@ -277,6 +280,7 @@ if (
       if (req.body.phone !== undefined) leadUpdateData.phone = req.body.phone;
       if (req.body.linkedinId !== undefined) leadUpdateData.linkedinId = req.body.linkedinId;
       if (req.body.dealValue !== undefined) leadUpdateData.dealValue = req.body.dealValue ? Number(req.body.dealValue) : 0;
+      if (req.body.currency !== undefined) leadUpdateData.currency = (req.body.currency || "INR").trim() || "INR";
       if (req.body.category !== undefined) leadUpdateData.category = req.body.category;
       if (req.body.serviceType !== undefined) leadUpdateData.serviceType = req.body.serviceType;
       
@@ -309,6 +313,7 @@ if (
             phone: updatedOpportunity.phone,
             assignedSalesperson: updatedOpportunity.assignedSalesperson,
             dealValue: updatedOpportunity.dealValue,
+            currency: updatedOpportunity.currency || "INR",
             organizationId: req.organizationId
           }
         });
@@ -366,7 +371,7 @@ await invalidateOpportunityCache(req.organizationId);
 exports.convertLeadToOpportunity = async (req, res) => {
   try {
     const { leadId } = req.params;
-    const { dealValue, salesperson } = req.body;
+    const { dealValue, currency, salesperson } = req.body;
 
     // Find Lead
     const lead = await prisma.lead.findFirst({
@@ -420,6 +425,7 @@ if (lead.linkedinId && !validateLinkedIn(lead.linkedinId)) {
         phone: lead.phone,
         linkedinId: lead.linkedinId,
         dealValue: Number(dealValue),
+        currency: (currency || lead.currency || "INR").trim() || "INR",
         assignedSalesperson:
           salesperson ||
           lead.assignedUser ||

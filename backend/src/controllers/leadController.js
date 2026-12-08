@@ -106,6 +106,7 @@ const createLead = async (req, res) => {
         assignedUserId: assignedUserId || null,
         status: 'New',
         dealValue: req.body.dealValue ? Number(req.body.dealValue) : 0,
+        currency: (req.body.currency || 'INR').trim() || 'INR',
         createdAt: now
       }
     });
@@ -121,6 +122,7 @@ const createLead = async (req, res) => {
         phone: lead.phone,
         linkedinId: lead.linkedinId,
         dealValue: lead.dealValue || 0,
+        currency: lead.currency || 'INR',
         stage: 'New',
         assignedSalesperson: lead.assignedUser,
         assignedSalespersonId: lead.assignedUserId,
@@ -352,7 +354,9 @@ const updateLead = async (req, res) => {
         serviceType: req.body.serviceType,
         assignedUser: finalAssignedUser !== undefined ? finalAssignedUser : currentLead.assignedUser,
         assignedUserId: finalAssignedUserId !== undefined ? finalAssignedUserId : currentLead.assignedUserId,
-        status: req.body.status
+        status: req.body.status,
+        ...(req.body.dealValue !== undefined ? { dealValue: req.body.dealValue ? Number(req.body.dealValue) : 0 } : {}),
+        ...(req.body.currency !== undefined ? { currency: (req.body.currency || 'INR').trim() || 'INR' } : {})
       }
     });
 
@@ -394,6 +398,9 @@ if (assignedUserIdChanged) {
     if (req.body.linkedinId !== undefined) oppUpdateData.linkedinId = req.body.linkedinId;
     if (req.body.dealValue !== undefined) {
       oppUpdateData.dealValue = req.body.dealValue ? Number(req.body.dealValue) : 0;
+    }
+    if (req.body.currency !== undefined) {
+      oppUpdateData.currency = (req.body.currency || 'INR').trim() || 'INR';
     }
     if (req.body.status !== undefined) oppUpdateData.stage = req.body.status;
     if (req.body.assignedUser !== undefined || req.body.assignedUserId !== undefined || finalAssignedUser || finalAssignedUserId) {
@@ -438,6 +445,7 @@ if (assignedUserIdChanged) {
               phone: lead.phone,
               linkedinId: lead.linkedinId,
               dealValue: lead.dealValue || 0,
+              currency: lead.currency || 'INR',
               stage: lead.status || 'New',
               assignedSalesperson: lead.assignedUser,
               assignedSalespersonId: lead.assignedUserId,
@@ -903,6 +911,7 @@ const bulkAssignLeads = async (req, res) => {
         linkedinId: true,
         status: true,
         dealValue: true,
+        currency: true,
         createdAt: true,
         assignedUserId: true
       }
@@ -952,6 +961,7 @@ const bulkAssignLeads = async (req, res) => {
             phone: l.phone,
             linkedinId: l.linkedinId,
             dealValue: l.dealValue || 0,
+            currency: l.currency || 'INR',
             stage: l.status || 'New',
             assignedSalesperson: assignedUser,
             assignedSalespersonId: assignedUserId,

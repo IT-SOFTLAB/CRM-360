@@ -63,9 +63,19 @@ function getCurrencyPrefix(currency) {
       return "$";
     case "EUR":
       return "\u20AC";
+    case "GBP":
+      return "\u00A3";
+    case "CAD":
+      return "C$";
+    case "AUD":
+      return "A$";
     case "INR":
-    default:
+    case "":
+    case undefined:
+    case null:
       return "Rs. ";
+    default:
+      return `${currency} `;
   }
 }
 

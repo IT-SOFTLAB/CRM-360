@@ -12,7 +12,7 @@ const createProduct = async (req, res) => {
       });
     }
 
-    const { name, price } = req.body;
+    const { name, price, currency } = req.body;
     const organizationId = req.user.organizationId;
 
     if (!name || price === undefined) {
@@ -51,6 +51,7 @@ if (
       data: {
         name: name.trim(),
        price: numericPrice,
+        currency: (currency || "INR").trim() || "INR",
         organizationId
       }
     });
@@ -182,7 +183,7 @@ const updateProduct = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { name, price } = req.body;
+    const { name, price, currency } = req.body;
     const organizationId = req.user.organizationId;
 
     // Check whether product exists in this organization
@@ -226,7 +227,8 @@ const updateProduct = async (req, res) => {
       },
       data: {
         name: name.trim(),
-        price: numericPrice
+        price: numericPrice,
+        ...(currency !== undefined ? { currency: (currency || "INR").trim() || "INR" } : {})
       }
     });
 

@@ -118,7 +118,8 @@ exports.createCustomer = async (req, res) => {
       email,
       phone,
       assignedSalesperson,
-      dealValue
+      dealValue,
+      currency
 
     } = req.body;
 
@@ -138,7 +139,8 @@ exports.createCustomer = async (req, res) => {
         phone,
 
         assignedSalesperson,
-        dealValue
+        dealValue,
+        currency: (currency || "INR").trim() || "INR"
 
       }
 

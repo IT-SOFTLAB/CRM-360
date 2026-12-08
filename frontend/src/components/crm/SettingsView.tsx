@@ -2,6 +2,8 @@
 
 import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
+import CurrencyDropdown from './CurrencyDropdown';
+import { getCurrencySymbol } from '@/utils/currency';
 import React, { useState, useEffect } from 'react';
 import { Check, X, Trash2, Plus, Pencil, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
@@ -64,6 +66,7 @@ export default function SettingsView({
 const [products, setProducts] = useState<any[]>([]);
 const [productName, setProductName] = useState('');
 const [productPrice, setProductPrice] = useState('');
+const [productCurrency, setProductCurrency] = useState('INR');
 const [productLoading, setProductLoading] = useState(false);
 
 const [editingProduct, setEditingProduct] = useState<any | null>(null);
@@ -692,6 +695,7 @@ if (
           {
             name: productName.trim(),
             price,
+            currency: productCurrency || 'INR',
           }
         );
 
@@ -700,6 +704,7 @@ if (
         await productService.createProduct({
           name: productName.trim(),
           price,
+          currency: productCurrency || 'INR',
         });
 
         addToast("success", "Product created successfully");
@@ -707,6 +712,7 @@ if (
 
       setProductName('');
       setProductPrice('');
+      setProductCurrency('INR');
       setEditingProduct(null);
 
       await loadProducts();
@@ -731,7 +737,14 @@ if (
     className="min-w-0 w-0 flex-1 border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-xs text-txt-primary focus:outline-none focus:border-blue-500"
   />
 
-{/* Price */}
+{/* Currency + Price */}
+<CurrencyDropdown
+  value={productCurrency}
+  onChange={setProductCurrency}
+  size="sm"
+  variant="compact"
+  className="w-[92px] shrink-0"
+/>
 <input
   type="number"
   min="0"
@@ -775,7 +788,7 @@ if (
               </p>
 
               <p className="text-[11px] text-slate-500">
-                ₹{product.price}
+                {getCurrencySymbol(product.currency)}{product.price}
               </p>
             </div>
 
@@ -797,6 +810,7 @@ if (
                   setEditingProduct(product);
                   setProductName(product.name);
                   setProductPrice(String(product.price));
+                  setProductCurrency(product.currency || 'INR');
                 }}
                 className="text-blue-500 hover:text-blue-700 p-1"
                 title="Edit Product"

@@ -19,5 +19,6 @@ export interface Lead {
   team?: string;
   campaign?: string;
   dealValue?: number;
+  currency?: string;
   linkedinId?: string;
 }

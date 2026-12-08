@@ -5,6 +5,8 @@ import React, { useState, useEffect } from "react";
 import { X, Plus, Trash2, User, MapPin, Calendar, Percent, FileText, Loader2 } from "lucide-react";
 import { quotationService } from "../../services/quotation.service";
 import CustomDropdown from "./CustomDropdown";
+import CurrencyDropdown from "./CurrencyDropdown";
+import { getCurrencySymbol as resolveCurrencySymbol } from "../../utils/currency";
  import { productService } from "../../services/product.service";
 interface Props {
   opportunity: any;
@@ -232,11 +234,7 @@ const handleProductChange = (index: number, productId: string) => {
   const roundOffVal = Number((roundedGrandTotal - rawGrandTotal).toFixed(2));
   const grandTotal = roundedGrandTotal;
  
-  const getCurrencySymbol = () => {
-    if (form.currency === "USD") return "$";
-    if (form.currency === "EUR") return "€";
-    return "₹";
-  };
+  const getCurrencySymbol = () => resolveCurrencySymbol(form.currency);
  
   // Save Quotation Draft
   const saveQuotation = async () => {
@@ -559,34 +557,12 @@ const handleProductChange = (index: number, productId: string) => {
                 </div>
                 <div>
                   <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Currency</label>
-                  <CustomDropdown
-                    value={["INR", "USD", "EUR"].includes(form.currency) ? form.currency : "Other"}
-                    onChange={(val: string) => {
-                      if (val === "Other") {
-                        setForm({ ...form, currency: "" });
-                      } else {
-                        setForm({ ...form, currency: val });
-                      }
-                    }}
-                    options={[
-                      { value: "INR", label: "INR (₹)" },
-                      { value: "USD", label: "USD ($)" },
-                      { value: "EUR", label: "EUR (€)" },
-                      { value: "Other", label: "Other (Custom)" }
-                    ]}
-                    variant="card"
+                  <CurrencyDropdown
+                    value={form.currency}
+                    onChange={(val: string) => setForm({ ...form, currency: val })}
                     size="sm"
                     className="w-full"
                   />
-                  {!["INR", "USD", "EUR"].includes(form.currency) && (
-                    <input
-                      type="text"
-                      className="crm-input mt-2"
-                      placeholder="Enter custom currency (e.g. GBP)..."
-                      value={form.currency}
-                      onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                    />
-                  )}
                 </div>
               </div>
               <div>

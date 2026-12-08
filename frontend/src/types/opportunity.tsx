@@ -5,6 +5,7 @@ export interface Opportunity {
   email?: string;
   phone?: string;
   dealValue: number;
+  currency?: string;
   expectedClosing: string;
   assignedSalesperson: string;
   assignedSalespersonId?: string;

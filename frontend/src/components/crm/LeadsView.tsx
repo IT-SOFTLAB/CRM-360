@@ -2,6 +2,7 @@
 
 import AssignConfirmModal from './AssignConfirmModal';
 import CustomDropdown from './CustomDropdown';
+import CurrencyDropdown from './CurrencyDropdown';
 import React, { useState, useEffect } from 'react';
 
 import {
@@ -145,7 +146,8 @@ const [callLead, setCallLead] = useState<any>(null);
     category: '',
     assignedUser: user?.name || '',
     assignedUserId: user?.id || '',
-    dealValue: '0'
+    dealValue: '0',
+    currency: 'INR'
   });
 
   useEffect(() => {
@@ -247,7 +249,8 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
         category: '',
         assignedUser: user?.name || '',
         assignedUserId: user?.id || '',
-        dealValue: '0'
+        dealValue: '0',
+        currency: 'INR'
       });
       setShowLeadCreateModal(false);
     } finally {
@@ -719,19 +722,33 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                     />
                   </div>
                   <div>
-                    <p className="text-slate-400 font-semibold uppercase text-[10px]">Deal Value (₹)</p>
-                    <input
-                      type="number"
-                      min="0"
-                      value={selectedLead.dealValue ?? 0}
-                      onChange={(e) =>
-                        setSelectedLead({
-                          ...selectedLead,
-                          dealValue: Number(e.target.value)
-                        })
-                      }
-                      className="w-full border rounded-lg px-3 py-2 text-txt-primary bg-white dark:bg-slate-800"
-                    />
+                    <p className="text-slate-400 font-semibold uppercase text-[10px] mb-1">Deal Value</p>
+                    <div className="flex items-start gap-2">
+                      <CurrencyDropdown
+                        value={selectedLead.currency || 'INR'}
+                        onChange={(val: string) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            currency: val
+                          })
+                        }
+                        size="sm"
+                        variant="compact"
+                        className="w-[92px] shrink-0"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={selectedLead.dealValue ?? 0}
+                        onChange={(e) =>
+                          setSelectedLead({
+                            ...selectedLead,
+                            dealValue: Number(e.target.value)
+                          })
+                        }
+                        className="flex-1 min-w-0 border rounded-xl px-3 py-1.5 text-txt-primary bg-white dark:bg-slate-800"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -907,14 +924,23 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Deal Value (₹)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
-                      value={leadForm.dealValue}
-                      onChange={e => setLeadForm({ ...leadForm, dealValue: e.target.value })}
-                    />
+                    <label className="block text-slate-400 font-semibold mb-1">Deal Value</label>
+                    <div className="flex items-start gap-2">
+                      <CurrencyDropdown
+                        value={leadForm.currency}
+                        onChange={(val: string) => setLeadForm({ ...leadForm, currency: val })}
+                        size="md"
+                        variant="compact"
+                        className="w-[92px] shrink-0"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        className="flex-1 min-w-0 border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary bg-white"
+                        value={leadForm.dealValue}
+                        onChange={e => setLeadForm({ ...leadForm, dealValue: e.target.value })}
+                      />
+                    </div>
                   </div>
                  <div>
   <label className="block text-slate-400 font-semibold mb-1">
