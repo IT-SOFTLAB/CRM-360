@@ -579,12 +579,17 @@ export default function SalesTeamView() {
 
     const destStage = destination.droppableId;
 
-    // Convert destStage name to stageId
-    let newStageId = 'p_1';
-    if (destStage === 'Qualified') newStageId = 'p_2';
-    else if (destStage === 'Proposal') newStageId = 'p_4';
-    else if (destStage === 'Negotiation') newStageId = 'p_5';
-    else if (destStage === 'Won') newStageId = 'p_6';
+    // Convert destStage name to real pipeline stageId when available
+    const matchedPipeline = crm.pipelines?.find(
+      (p: any) => p.name?.trim().toLowerCase() === destStage.trim().toLowerCase()
+    );
+    let newStageId = matchedPipeline?.id || 'p_1';
+    if (!matchedPipeline) {
+      if (destStage === 'Qualified') newStageId = 'p_2';
+      else if (destStage === 'Proposal') newStageId = 'p_4';
+      else if (destStage === 'Negotiation') newStageId = 'p_5';
+      else if (destStage === 'Won') newStageId = 'p_6';
+    }
 
     // 1. Optimistic state update
     setKanbanDeals(prev => prev.map(deal => {

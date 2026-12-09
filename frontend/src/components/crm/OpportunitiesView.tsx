@@ -637,7 +637,9 @@ const handleBulkDelete = async () => {
     }
   };
 
-  const handleDragStart = (oppId: string) => {
+  const handleDragStart = (e: React.DragEvent, oppId: string) => {
+    e.dataTransfer.setData('text/plain', oppId);
+    e.dataTransfer.effectAllowed = 'move';
     setDraggedOppId(oppId);
   };
 
@@ -660,18 +662,24 @@ const handleBulkDelete = async () => {
     }
   };
 
-  const handleDrop = (stageId: string) => {
-    if (!draggedOppId) return;
-    const opp = opportunities.find(o => o.id === draggedOppId);
+  const handleDrop = (e: React.DragEvent, stageId: string) => {
+    e.preventDefault();
+    const droppedId = draggedOppId || e.dataTransfer.getData('text/plain');
+    if (!droppedId) return;
+    const opp = opportunities.find(o => o.id === droppedId);
     if (!opp) return;
 
-    if (userRole === 'USER' && opp.assignedSalesperson !== user?.name) {
+    const isOwner =
+      (opp.assignedSalespersonId && opp.assignedSalespersonId === user?.id) ||
+      opp.assignedSalesperson?.toLowerCase() === user?.name?.toLowerCase();
+
+    if (userRole === 'USER' && !isOwner) {
       addToast('error', 'Access Denied: You can only move opportunities assigned to you');
       setDraggedOppId(null);
       return;
     }
 
-    onMoveOpportunity(draggedOppId, stageId);
+    onMoveOpportunity(droppedId, stageId);
     setDraggedOppId(null);
   };
 
@@ -679,12 +687,16 @@ const handleBulkDelete = async () => {
     const opp = opportunities.find(o => o.id === oppId);
     if (!opp) return;
 
-    if (userRole === 'USER' && opp.assignedSalesperson !== user?.name) {
+    const isOwner =
+      (opp.assignedSalespersonId && opp.assignedSalespersonId === user?.id) ||
+      opp.assignedSalesperson?.toLowerCase() === user?.name?.toLowerCase();
+
+    if (userRole === 'USER' && !isOwner) {
       addToast('error', 'Access Denied: You can only move opportunities assigned to you');
       return;
     }
 
-    const currentStageIdx = pipelines.findIndex(p => p.id === opp.stageId || p.name?.toLowerCase() === opp.stage?.toLowerCase());
+    const currentStageIdx = pipelines.findIndex(p => p.id === opp.stageId || p.name?.trim().toLowerCase() === opp.stage?.trim().toLowerCase());
     if (currentStageIdx === -1) return;
 
     const targetStageIdx = direction === 'left' ? currentStageIdx - 1 : currentStageIdx + 1;
@@ -798,7 +810,9 @@ const handleBulkDelete = async () => {
           {pipelines.map(stage => {
             const stageOpps = applyFilters(
               opportunities.filter(
-                o => o.stage?.toLowerCase() === stage.name?.toLowerCase()
+                o =>
+                  (o.stageId && o.stageId === stage.id) ||
+                  o.stage?.trim().toLowerCase() === stage.name?.trim().toLowerCase()
               ),
               "opportunities"
             );
@@ -808,7 +822,7 @@ const handleBulkDelete = async () => {
               <div
                 key={stage.id}
                 onDragOver={handleDragOver}
-                onDrop={() => handleDrop(stage.id)}
+                onDrop={(e) => handleDrop(e, stage.id)}
                 className="w-72 shrink-0 bg-slate-50 dark:bg-slate-900/20 border border-border-crm rounded-2xl p-4 flex flex-col max-h-160"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-border-crm mb-4">
@@ -852,7 +866,7 @@ const handleBulkDelete = async () => {
                     <div
                       key={opp.id}
                       draggable
-                      onDragStart={() => handleDragStart(opp.id)}
+                      onDragStart={(e) => handleDragStart(e, opp.id)}
                       onClick={() => setSelectedOpp(opp)}
                       className="group bg-card border border-border-crm rounded-xl p-3 shadow-xs hover:shadow-md hover:border-primary/40 transition-all cursor-pointer text-txt-primary flex flex-col gap-1.5 relative"
                     >

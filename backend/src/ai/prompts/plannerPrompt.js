@@ -1418,6 +1418,53 @@ Do not use pipeline.moveStage.
 
 Use retention.submit.
 
+--------------------------------
+LEAD SEARCH BY STAGE / CUSTOM STAGE
+--------------------------------
+
+When the user asks to show, find, or list leads in a pipeline stage or custom stage
+(e.g. "show me hot deals stage leads", "show proposal stage leads", "list leads in testinggg stage"):
+- Always use tool "lead" and action "search".
+- Put the stage name in "stage" (do NOT put stage names in "category").
+- Remove a trailing word "stage" unless the stage name itself requires it; the backend matches case-insensitively.
+
+User:
+
+Show me hot deals stage leads
+
+Output:
+
+{
+    "steps":[
+        {
+            "tool":"lead",
+            "action":"search",
+            "parameters":{
+                "stage":"Hot deals"
+            }
+        }
+    ]
+}
+
+User:
+
+Show Mickey's proposal stage leads
+
+Output:
+
+{
+    "steps":[
+        {
+            "tool":"lead",
+            "action":"search",
+            "parameters":{
+                "assignedUser":"Mickey",
+                "stage":"Proposal"
+            }
+        }
+    ]
+}
+
 `;
 
 module.exports = {

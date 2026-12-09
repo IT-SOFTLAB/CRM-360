@@ -56,13 +56,16 @@ export const OpportunityProvider: React.FC<{ children: React.ReactNode }> = ({ c
     else if (referralPipelines.length === 0) setReferralPipelines([]);
 
     if (apiOpps) {
+      const stageList = apiPipelines || pipelines;
       const formatted = apiOpps.map((opp: any) => {
-        const stageObj = (apiPipelines || pipelines)?.find(
-          (p: any) => p.id === opp.stageId || p.name === opp.stage
+        const stageObj = stageList?.find(
+          (p: any) =>
+            p.id === opp.stageId ||
+            p.name?.trim().toLowerCase() === opp.stage?.trim().toLowerCase()
         );
         return {
           ...opp,
-          stageId: stageObj?.id,
+          stageId: stageObj?.id || opp.stageId,
           stage: stageObj?.name || opp.stage
         };
       });
@@ -77,58 +80,45 @@ export const OpportunityProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!opp) return;
 
     const stage = pipelines.find(p => p.id === stageId);
-    const updatedOpps = opportunities.map(o =>
-      o.id === oppId
-        ? { ...o, stageId, stage: stage?.name || o.stage }
-        : o
+    if (!stage) return;
+
+    const previousOpps = opportunities;
+
+    // Optimistic update
+    setOpportunities(prev =>
+      prev.map(o =>
+        o.id === oppId ? { ...o, stageId: stage.id, stage: stage.name } : o
+      )
     );
-    setOpportunities(updatedOpps);
 
     const res = await opportunityService.updateOpportunity(oppId, {
-      stageId,
-      stage: stage?.name
+      stageId: stage.id,
+      stage: stage.name
     });
 
     if (res) {
-      // if (toastCtx) toastCtx.addToast('success', `Opportunity moved to stage`);
-      await loadOpportunities();
+      setOpportunities(prev =>
+        prev.map(o =>
+          o.id === oppId
+            ? {
+                ...o,
+                ...res,
+                stageId: res.stageId || stage.id,
+                stage: res.stage || stage.name
+              }
+            : o
+        )
+      );
       if (leadCtx) await leadCtx.loadLeads();
       // If moved to Won, refresh customers so Clients page updates immediately
-      const isWon = (stage?.name || '').toLowerCase().includes('won');
+      const isWon = (stage.name || '').toLowerCase().includes('won');
       if (isWon && customerCtx) await customerCtx.loadCustomers();
     } else {
-      if (stage) {
-        const stageName = stage.name;
-        if (leadCtx) {
-          leadCtx.setLeads(prev => prev.map(l => {
-            const isMatch = opp.leadId ? (l.id === opp.leadId) : ((l.name === opp.customerName || l.contactName === opp.customerName) && l.company === opp.company);
-            if (isMatch) {
-              return { ...l, status: stageName };
-            }
-            return l;
-          }));
-        }
+      // Roll back optimistic move if backend update failed
+      setOpportunities(previousOpps);
+      if (toastCtx) {
+        toastCtx.addToast('error', 'Failed to move stage. Please try again.');
       }
-
-      const isWonMove = stageId === 'p_6' || String(stageId || '').toLowerCase().includes('won') || (stage?.name || '').toLowerCase().includes('won');
-      if (isWonMove && referralCtx) {
-        const already = referralCtx.referrals.some(r => r.referrerName === opp.customerName);
-        if (!already) {
-         await referralCtx.handleReferralCreate({
-  referrerId: opp.id,
-  referrerName: opp.customerName,
-  referrerCompany: opp.company,
-  referredLeadName: "Pending Referral",
-  referredCompany: "Pending Company",
-  referredEmail: "",
-  referredPhone: "",
-  rewardType: "Credits",
-  rewardValue: 1000,
-});
-          if (toastCtx) toastCtx.addToast('success', `${opp.customerName} enrolled in Referral Program!`);
-        }
-      }
-      // if (toastCtx) toastCtx.addToast('success', 'Opportunity moved');
     }
   };
 
