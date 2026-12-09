@@ -277,106 +277,112 @@ if (opportunityIds.length > 0) {
 //----------------------------------------------------
 
 async searchLeads(filters = {}, user) {
+  this.validateOrganization(user);
 
-    this.validateOrganization(user);
+  const andConditions = [AuthorizationService.leadFilter(user)];
 
-    const where = {
+  //------------------------------------
+  // Category
+  //------------------------------------
+  if (filters.category) {
+    andConditions.push({
+      category: {
+        equals: filters.category.trim(),
+        mode: "insensitive",
+      },
+    });
+  }
 
-        ...AuthorizationService.leadFilter(
-            user
-        )
+  //------------------------------------
+  // Assigned User
+  //------------------------------------
+  if (filters.assignedUser) {
+    andConditions.push({
+      assignedUser: {
+        equals: filters.assignedUser.trim(),
+        mode: "insensitive",
+      },
+    });
+  }
 
-    };
+  //------------------------------------
+  // Stage / Status (supports custom PipelineStages + Lead.status)
+  //------------------------------------
+  const rawStage = (filters.stage || filters.status || "").trim();
+  if (rawStage) {
+    const strippedStage = rawStage.replace(/\s+stage$/i, "").trim();
+    const candidateNames = [...new Set([rawStage, strippedStage].filter(Boolean))];
 
-    //------------------------------------
-    // Category
-    //------------------------------------
-
-    if (filters.category) {
-
-        where.category = {
-
-            equals:
-                filters.category,
-
-            mode:
-                "insensitive"
-
-        };
-
-    }
-
-    //------------------------------------
-    // Assigned User
-    //------------------------------------
-
-    if (filters.assignedUser) {
-
-        where.assignedUser = {
-
-            equals:
-                filters.assignedUser,
-
-            mode:
-                "insensitive"
-
-        };
-
-    }
-
-    //------------------------------------
-    // Status
-    //------------------------------------
-
-    if (filters.status) {
-
-        where.status = {
-
-            equals:
-                filters.status,
-
-            mode:
-                "insensitive"
-
-        };
-
-    }
-
-    //------------------------------------
-    // Contact Name
-    //------------------------------------
-
-    if (filters.contactName) {
-
-        where.contactName = {
-
-            equals:
-                filters.contactName,
-
-            mode:
-                "insensitive"
-
-        };
-
-    }
-
-    //------------------------------------
-    // Query
-    //------------------------------------
-
-    return await prisma.lead.findMany({
-
-        where,
-
-        orderBy: {
-
-            createdAt:
-                "desc"
-
-        }
-
+    // 1. Resolve matching custom PipelineStage records in this org
+    const matchedStages = await prisma.pipelineStage.findMany({
+      where: {
+        organizationId: user.organizationId,
+        OR: candidateNames.map((name) => ({
+          name: { equals: name, mode: "insensitive" },
+        })),
+      },
+      select: { id: true, name: true },
     });
 
+    const matchedStageIds = matchedStages.map((s) => s.id);
+    const allStageNames = [
+      ...new Set([...candidateNames, ...matchedStages.map((s) => s.name)]),
+    ];
+
+    // 2. Find matching Opportunities scoped to this user & org
+    const matchedOpps = await prisma.opportunity.findMany({
+      where: {
+        AND: [
+          AuthorizationService.opportunityFilter(user),
+          {
+            OR: [
+              ...allStageNames.map((name) => ({
+                stage: { equals: name, mode: "insensitive" },
+              })),
+              ...(matchedStageIds.length > 0
+                ? [{ stageId: { in: matchedStageIds } }]
+                : []),
+            ],
+          },
+        ],
+      },
+      select: { leadId: true },
+    });
+
+    const oppLeadIds = [
+      ...new Set(matchedOpps.map((o) => o.leadId).filter(Boolean)),
+    ];
+
+    // 3. Match either Lead.status OR linked Opportunity stage/stageId
+    andConditions.push({
+      OR: [
+        ...allStageNames.map((name) => ({
+          status: { equals: name, mode: "insensitive" },
+        })),
+        ...(oppLeadIds.length > 0 ? [{ id: { in: oppLeadIds } }] : []),
+      ],
+    });
+  }
+
+  //------------------------------------
+  // Contact Name
+  //------------------------------------
+  if (filters.contactName) {
+    andConditions.push({
+      contactName: {
+        equals: filters.contactName.trim(),
+        mode: "insensitive",
+      },
+    });
+  }
+
+  //------------------------------------
+  // Query
+  //------------------------------------
+  return await prisma.lead.findMany({
+    where: { AND: andConditions },
+    orderBy: { createdAt: "desc" },
+  });
 }
 
 //----------------------------------------------------

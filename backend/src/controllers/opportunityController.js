@@ -15,6 +15,8 @@ const invalidateOpportunityCache = async (organizationId) => {
   if (!organizationId) return;
   // Invalidate opportunities caches
   await deletePatternCache(`crm:opportunities:${organizationId}:*`);
+  // Invalidate bootstrap caches
+  await deletePatternCache(`crm:bootstrap:${organizationId}:*`);
   // Invalidate lead list caches (since opportunity edits sync to leads)
   await deletePatternCache(`crm:leads:${organizationId}:*`);
   // Invalidate dashboard caches (since pipeline value/stages/winRate change)
@@ -232,6 +234,16 @@ if (
     const existing = await prisma.opportunity.findFirst({ where: { id, organizationId: req.organizationId } });
     if (!existing) return res.status(404).json({ message: "Opportunity Not Found" });
 
+    if (oppUpdateData.stageId) {
+      const targetStage = await prisma.pipelineStage.findFirst({
+        where: { id: oppUpdateData.stageId, organizationId: req.organizationId }
+      });
+      if (targetStage) {
+        oppUpdateData.stageId = targetStage.id;
+        oppUpdateData.stage = targetStage.name;
+      }
+    }
+
     const updatedOpportunity = await prisma.opportunity.update({
       where: { id },
       data: oppUpdateData
@@ -260,12 +272,12 @@ if (
     }
 
     // Also update associated lead's status if stage changes
-    if (req.body.stage !== undefined) {
+    if (oppUpdateData.stage !== undefined) {
       if (leadId) {
         await prisma.lead.updateMany({
           where: { id: leadId, organizationId: req.organizationId },
           data: {
-            status: req.body.stage
+            status: updatedOpportunity.stage
           }
         });
       }
@@ -293,7 +305,7 @@ if (
     }
 
     // Create customer when moved to Won
-    if (req.body.stage === "Won") {
+    if (updatedOpportunity.stage === "Won") {
 
       const existingCustomer = await prisma.customer.findFirst({
         where: {
