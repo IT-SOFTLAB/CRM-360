@@ -55,21 +55,33 @@ sendEmail: async (payload: FormData) => {
     return res.data;
 },
 
-sendBulkEmail: async (payload: {
-   opportunityIds: string[];
-    cc?: string;
-    bcc?: string;
-    subject: string;
-    body: string;
-}) => {
+sendBulkEmail: async (
+  payload:
+    | FormData
+    | {
+        opportunityIds: string[];
+        cc?: string;
+        bcc?: string;
+        subject: string;
+        body: string;
+      }
+) => {
+  const isFormData =
+    typeof FormData !== "undefined" && payload instanceof FormData;
 
   const res = await api.post(
     "/emails/send-bulk",
-    payload
+    payload,
+    isFormData
+      ? {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      : undefined
   );
 
   return res.data;
-
 },
 
 
@@ -261,11 +273,29 @@ status: async () => {
 
   },
 
-  getEmailLogs: async () => {
+    getEmailLogs: async () => {
     const res = await api.get("/emails/logs");
     return res.data;
+  },
+
+  getEmailTrackingDetails: async (emailLogId: string) => {
+    const res = await api.get(`/emails/logs/${emailLogId}/tracking`);
+    return res.data;
+  },
+
+  getEmailTimeline: async (params: {
+    leadId?: string;
+    opportunityId?: string;
+    customerId?: string;
+    email?: string;
+  }) => {
+    const res = await api.get("/emails/timeline", { params });
+    return res.data;
+  },
+
+  syncEmailBounces: async () => {
+    const res = await api.post("/emails/sync-bounces");
+    return res.data;
   }
-
-
 };
 

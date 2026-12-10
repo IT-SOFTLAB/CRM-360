@@ -3,6 +3,7 @@ const router = express.Router({ mergeParams: true });
 const authenticateJWT = require("../middlewares/authMiddleware");
 const upload = require("../middlewares/upload");
 const email = require("../controllers/emailController");
+const emailTracking = require("../controllers/emailTrackingController");
 
 router.get("/status", email.getConnectionStatus);
 
@@ -24,6 +25,12 @@ router.get("/drafts", email.getDrafts);
 router.get("/trash", email.getTrash);
 
 router.get("/logs", email.getEmailLogs);
+
+router.get("/logs/:id/tracking", emailTracking.getTrackingDetails);
+
+router.get("/timeline", emailTracking.getEmailTimeline);
+
+router.post("/sync-bounces", emailTracking.syncBounces);
 
 router.get("/conversation/:id", email.getConversation);
 

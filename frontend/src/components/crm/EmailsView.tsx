@@ -6,12 +6,17 @@ import {
   Plus,
   RefreshCcw,
   Link2,
-  Unlink,
   X,
-  Loader2
+  Loader2,
+  Eye,
+  MousePointerClick,
+  ExternalLink
 } from "lucide-react";
 import { useToast } from '../../hooks/useToast';
 import { emailService } from "@/services/email.service";
+import EmailStatusBadge from "./EmailStatusBadge";
+import EmailActivityTimeline from "./EmailActivityTimeline";
+import { EmailTrackingDetails } from "@/types/email";
 interface EmailsViewProps {
   emails: any[];
   user: any;
@@ -129,8 +134,11 @@ onSendReply,
   const [emailReplyText, setEmailReplyText] = useState('');
   const [showCompose, setShowCompose] = useState(false);
   const [currentView, setCurrentView] = useState<'outlook' | 'dashboard'>('outlook');
-  const [selectedLog, setSelectedLog] = useState<any>(null);
+    const [selectedLog, setSelectedLog] = useState<any>(null);
   const [showLogDrawer, setShowLogDrawer] = useState(false);
+  const [trackingDetails, setTrackingDetails] = useState<EmailTrackingDetails | null>(null);
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [syncBounceLoading, setSyncBounceLoading] = useState(false);
   const [replyLoading, setReplyLoading] = useState(false);
   const [refreshLoading, setRefreshLoading] = useState(false);
   const [composeSendLoading, setComposeSendLoading] = useState(false);
@@ -403,23 +411,70 @@ const handleSaveDraft = async () => {
 };
 
   // Trigger load when switching to dashboard
+   // Trigger initial load + low-overhead visibility-aware polling while viewing Email Status
   useEffect(() => {
-    if (currentView === 'dashboard') {
-      loadEmailLogs();
-    }
+    if (currentView !== 'dashboard') return;
+
+    loadEmailLogs();
+
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadEmailLogs();
+      }
+    }, 10000);
+
+    return () => clearInterval(interval);
   }, [currentView]);
 
+  // Load full tracking details whenever the Email Log Details drawer is open (and keep it synced)
+  useEffect(() => {
+    if (!showLogDrawer || !selectedLog?.id) {
+      setTrackingDetails(null);
+      return;
+    }
+
+    let active = true;
+    const fetchDetails = async (showSpinner = false) => {
+      if (showSpinner) setTrackingLoading(true);
+      try {
+        const res = await emailService.getEmailTrackingDetails(selectedLog.id);
+        if (active && res?.success) {
+          setTrackingDetails(res.details);
+        }
+      } catch {
+        // Fallback to log summary if needed
+      } finally {
+        if (active && showSpinner) setTrackingLoading(false);
+      }
+    };
+
+    fetchDetails(true);
+
+    const detailInterval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchDetails(false);
+      }
+    }, 10000);
+
+    return () => {
+      active = false;
+      clearInterval(detailInterval);
+    };
+  }, [showLogDrawer, selectedLog?.id]);
+
   const filteredLogs = (emailLogs || []).filter(log => {
-    // 1. Filter by recipient email
-    if (filterSearch && !log.recipientEmail.toLowerCase().includes(filterSearch.toLowerCase())) {
-      return false;
+    // 1. Filter by recipient email or recipient name
+    if (filterSearch) {
+      const q = filterSearch.toLowerCase();
+      const matchesEmail = (log.recipientEmail || '').toLowerCase().includes(q);
+      const matchesName = (log.recipientName || '').toLowerCase().includes(q);
+      if (!matchesEmail && !matchesName) return false;
     }
     
     // 2. Filter by status
     if (filterStatus !== 'All' && log.status !== filterStatus) {
       return false;
-    }
-    
+    }    
     // 3. Filter by Date Range
     if (filterDateRange !== 'All') {
       const logDate = new Date(log.sentAt);
@@ -1250,9 +1305,9 @@ Cancel
 )}
         </div>
       ) : (
-        <div className="border border-border-crm rounded-2xl shadow-xs p-4 bg-card text-xs space-y-4">
-          {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50 border border-slate-150 rounded-2xl p-2.5 text-xs">
+               <div className="border border-border-crm rounded-2xl shadow-xs p-4 bg-card text-xs space-y-4">
+          {/* Filters & Actions */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-900/30 border border-slate-150 dark:border-border-crm rounded-2xl p-2.5 text-xs items-end">
             <div>
               <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Search Recipient</label>
               <input
@@ -1260,20 +1315,23 @@ Cancel
                 placeholder="Search recipient..."
                 value={filterSearch}
                 onChange={e => setFilterSearch(e.target.value)}
-                className="w-full border rounded-xl px-3 py-1 bg-white text-txt-primary border-slate-200 dark:border-slate-700 focus:outline-none focus:border-primary"
+                className="w-full border rounded-xl px-3 py-1 bg-white dark:bg-slate-900 text-txt-primary border-slate-200 dark:border-slate-700 focus:outline-none focus:border-primary"
               />
             </div>
             <div>
-              <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Status</label>
+              <label className="block text-slate-400 font-semibold mb-1 uppercase text-[9px] tracking-wider">Email Status</label>
               <CustomDropdown
                 value={filterStatus}
                 onChange={(val: string) => setFilterStatus(val)}
                 options={[
                   { value: "All", label: "All Statuses" },
-                  { value: "Sent", label: "🟢 Sent" },
-                  { value: "Pending", label: "🟡 Pending" },
-                  { value: "Failed", label: "🔴 Failed" },
-                  { value: "Invalid", label: "❌ Invalid Email" }
+                  { value: "Sent", label: "Sent" },
+                  { value: "Opened", label: "Opened" },
+                  { value: "Clicked", label: "Clicked" },
+                  { value: "Opened + Clicked", label: "Opened + Clicked" },
+                  { value: "Failed", label: "Failed" },
+                  { value: "Bounced", label: "Bounced" },
+                  { value: "Invalid", label: "Invalid Email" }
                 ]}
                 variant="card"
                 size="sm"
@@ -1297,17 +1355,39 @@ Cancel
                 className="w-full"
               />
             </div>
+            <div className="flex gap-2 justify-end">
+              <button
+                type="button"
+                disabled={syncBounceLoading}
+                onClick={async () => {
+                  setSyncBounceLoading(true);
+                  try {
+                    const res = await emailService.syncEmailBounces();
+                    toastCtx?.addToast("info", `Bounce check complete (${res?.bounced || 0} confirmed).`);
+                    await loadEmailLogs();
+                  } catch (err: any) {
+                    toastCtx?.addToast("error", err?.response?.data?.message || "Failed to sync bounces");
+                  } finally {
+                    setSyncBounceLoading(false);
+                  }
+                }}
+                className="border border-border-crm bg-card hover:bg-slate-100 dark:hover:bg-slate-800 px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCcw className={`w-3.5 h-3.5 ${syncBounceLoading ? "animate-spin" : ""}`} />
+                <span>{syncBounceLoading ? "Checking..." : "Check Bounces"}</span>
+              </button>
+            </div>
           </div>
 
           {/* Table */}
           <div className="overflow-x-auto border border-border-crm rounded-2xl bg-card">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-border-crm text-slate-400 font-semibold text-[10px] uppercase tracking-wider">
+                <tr className="bg-slate-50 dark:bg-slate-900/40 border-b border-border-crm text-slate-400 font-semibold text-[10px] uppercase tracking-wider">
                   <th className="px-6 py-3">Recipient</th>
                   <th className="px-6 py-3">Subject</th>
                   <th className="px-6 py-3">Sent By</th>
-                  <th className="px-6 py-3">Status</th>
+                  <th className="px-6 py-3">Email Status</th>
                   <th className="px-6 py-3">Sent Date</th>
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
@@ -1321,18 +1401,31 @@ Cancel
                   </tr>
                 ) : (
                   filteredLogs.map(log => {
+                    const opens = log.openCount ?? log.tracking?.openCount ?? 0;
+                    const clicks = log.totalClickCount ?? log.tracking?.totalClickCount ?? 0;
+
                     return (
-                      <tr key={log.id} className="hover:bg-slate-50 transition">
+                      <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                         <td className="px-6 py-4 font-medium text-primary">
-                          <a href={`mailto:${log.recipientEmail}`} className="hover:underline">{log.recipientEmail}</a>
+                          <div>{log.recipientName && <span className="block text-txt-primary font-semibold">{log.recipientName}</span>}
+                          <a href={`mailto:${log.recipientEmail}`} className="hover:underline text-[11px]">{log.recipientEmail}</a></div>
                         </td>
                         <td className="px-6 py-4 truncate max-w-xs">{log.subject.replace(/^Re:\s*/i, '')}</td>
-                        <td className="px-6 py-4">{user?.name || 'Unknown'}</td>
+                        <td className="px-6 py-4">{log.sentByName || user?.name || 'Unknown'}</td>
                         <td className="px-6 py-4">
-                          {log.status === 'Sent' && <span className="inline-flex items-center bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded font-semibold">🟢 Sent</span>}
-                          {log.status === 'Pending' && <span className="inline-flex items-center bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded font-semibold">🟡 Pending</span>}
-                          {log.status === 'Failed' && <span className="inline-flex items-center bg-rose-50 text-rose-700 border border-rose-100 px-2 py-0.5 rounded font-semibold">🔴 Failed</span>}
-                          {log.status === 'Invalid' && <span className="inline-flex items-center bg-slate-50 text-slate-700 border border-slate-100 px-2 py-0.5 rounded font-semibold">❌ Invalid Email</span>}
+                          <div className="flex flex-col gap-1 items-start">
+                            <EmailStatusBadge
+                              status={log.status}
+                              openCount={opens}
+                              totalClickCount={clicks}
+                            />
+                            {(opens > 0 || clicks > 0) && (
+                              <span className="text-[10px] text-slate-400 flex items-center gap-2">
+                                <span className="inline-flex items-center gap-0.5"><Eye className="w-3 h-3" /> {opens}</span>
+                                <span className="inline-flex items-center gap-0.5"><MousePointerClick className="w-3 h-3" /> {clicks}</span>
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-6 py-4">{new Date(log.sentAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                         <td className="px-6 py-4 text-right">
@@ -1341,7 +1434,7 @@ Cancel
                               setSelectedLog(log);
                               setShowLogDrawer(true);
                             }}
-                            className="bg-slate-100 hover:bg-slate-200 text-txt-primary font-semibold px-3 py-1 rounded-lg transition cursor-pointer"
+                            className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-txt-primary font-semibold px-3 py-1 rounded-lg transition cursor-pointer"
                           >
                             View
                           </button>
@@ -1356,73 +1449,194 @@ Cancel
         </div>
       )}
 
-      {/* Log Detail Drawer */}
+      {/* Email Tracking & Log Detail Drawer */}
       {showLogDrawer && selectedLog && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div onClick={() => setShowLogDrawer(false)} className="absolute inset-0 bg-black/30 backdrop-blur-xs"></div>
-          <div className="relative w-120 max-w-full bg-card h-full shadow-2xl border-l border-border-crm p-6 flex flex-col z-10 text-txt-primary">
+          <div className="relative w-130 max-w-full bg-card h-full shadow-2xl border-l border-border-crm p-6 flex flex-col z-10 text-txt-primary">
             
             <div className="flex justify-between items-center pb-4 border-b border-border-crm shrink-0">
-              <h3 className="font-bold text-sm tracking-tight text-txt-primary">Email Log Details</h3>
-              <button onClick={() => setShowLogDrawer(false)} className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
+              <h3 className="font-bold text-sm tracking-tight text-txt-primary">Email Tracking Details</h3>
+              <button onClick={() => setShowLogDrawer(false)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                 <X className="w-4 h-4 text-slate-400" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto py-4 space-y-4 text-xs">
-              <div>
-                <p className="text-slate-400 font-semibold uppercase text-[10px]">Recipient</p>
-                <p className="font-medium text-txt-primary mt-0.5">{selectedLog.recipientEmail}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 font-semibold uppercase text-[10px]">Subject</p>
-                <p className="font-medium text-txt-primary mt-0.5">{selectedLog.subject}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-slate-400 font-semibold uppercase text-[10px]">Status</p>
-                  <div className="mt-1">
-                    {selectedLog.status === 'Sent' && <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded font-semibold">🟢 Sent</span>}
-                    {selectedLog.status === 'Pending' && <span className="bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded font-semibold">🟡 Pending</span>}
-                    {selectedLog.status === 'Failed' && <span className="bg-rose-50 text-rose-700 border border-rose-100 px-2 py-0.5 rounded font-semibold">🔴 Failed</span>}
-                    {selectedLog.status === 'Invalid' && <span className="bg-slate-50 text-slate-700 border border-slate-100 px-2 py-0.5 rounded font-semibold">❌ Invalid Email</span>}
-                  </div>
+            <div className="flex-1 overflow-y-auto py-4 space-y-5 text-xs">
+              {trackingLoading && !trackingDetails ? (
+                <div className="flex items-center gap-2 text-slate-400 py-4">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Loading tracking metrics...</span>
                 </div>
-                <div>
-                  <p className="text-slate-400 font-semibold uppercase text-[10px]">Sent By</p>
-                  <p className="font-medium text-txt-primary mt-0.5">{user?.name || 'Unknown'}</p>
-                </div>
-              </div>
-              <div>
-                <p className="text-slate-400 font-semibold uppercase text-[10px]">Sent Date & Time</p>
-                <p className="font-medium text-txt-primary mt-0.5">{new Date(selectedLog.sentAt).toLocaleString()}</p>
-              </div>
-              
-              {selectedLog.errorMessage && (
-                <div className="bg-rose-50 border border-rose-100 rounded-xl p-3 text-rose-800">
-                  <p className="font-bold text-[10px] uppercase tracking-wider text-rose-500">Error Message</p>
-                  <p className="mt-1 leading-relaxed text-xs">{selectedLog.errorMessage}</p>
-                </div>
-              )}
-              
-              {selectedLog.attachments && (
-                <div>
-                  <p className="text-slate-400 font-semibold uppercase text-[10px]">Attachments</p>
-                  <p className="font-medium text-txt-primary mt-0.5">{selectedLog.attachments}</p>
-                </div>
-              )}
-              
-              <div className="border-t border-border-crm pt-4">
-                <p className="text-slate-400 font-semibold uppercase text-[10px] mb-2">Email Body</p>
-                <div 
-                  className="p-4 bg-slate-50 border border-slate-200 rounded-xl max-h-96 overflow-y-auto overflow-x-auto text-xs whitespace-pre-wrap break-words leading-relaxed max-w-full"
-                  dangerouslySetInnerHTML={{ __html: selectedLog.emailBody }}
-                />
-              </div>
+              ) : (() => {
+                const info = trackingDetails || selectedLog;
+                const openInfo = trackingDetails?.openTracking || {
+                  isOpened: (selectedLog.openCount || 0) > 0,
+                  firstOpenedAt: selectedLog.firstOpenedAt,
+                  lastOpenedAt: selectedLog.lastOpenedAt,
+                  openCount: selectedLog.openCount || 0,
+                  events: [],
+                };
+                const clickInfo = trackingDetails?.clickTracking || {
+                  totalClickedLinks: selectedLog.totalClickedLinks || 0,
+                  totalClickCount: selectedLog.totalClickCount || 0,
+                  links: [],
+                };
+
+                return (
+                  <>
+                    {/* EMAIL INFORMATION */}
+                    <div className="bg-slate-50 dark:bg-slate-900/40 border border-border-crm rounded-xl p-4 space-y-3">
+                      <p className="text-slate-400 font-bold uppercase text-[10px] tracking-wider">Email Information</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-slate-400 text-[10px] uppercase font-semibold">Recipient Name</p>
+                          <p className="font-semibold text-txt-primary mt-0.5">{info.recipientName || info.recipientEmail}</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400 text-[10px] uppercase font-semibold">Recipient Email</p>
+                          <p className="font-medium text-txt-primary mt-0.5 break-all">{info.recipientEmail}</p>
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-slate-400 text-[10px] uppercase font-semibold">Subject</p>
+                          <p className="font-semibold text-txt-primary mt-0.5">{info.subject}</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400 text-[10px] uppercase font-semibold">Sent Date & Time</p>
+                          <p className="font-medium text-txt-primary mt-0.5">{new Date(info.sentAt).toLocaleString()}</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400 text-[10px] uppercase font-semibold">Current Status</p>
+                          <div className="mt-1">
+                            <EmailStatusBadge
+                              status={info.status}
+                              openCount={openInfo.openCount}
+                              totalClickCount={clickInfo.totalClickCount}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {info.errorMessage && (
+                      <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-rose-800">
+                        <p className="font-bold text-[10px] uppercase tracking-wider text-rose-500">Send Error</p>
+                        <p className="mt-1 leading-relaxed text-xs">{info.errorMessage}</p>
+                      </div>
+                    )}
+
+                    {info.bounceReason && (
+                      <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 text-orange-800">
+                        <p className="font-bold text-[10px] uppercase tracking-wider text-orange-600">Bounce Details</p>
+                        <p className="mt-1 leading-relaxed text-xs">{info.bounceReason}</p>
+                      </div>
+                    )}
+
+                    {/* OPEN TRACKING */}
+                    <div className="border border-border-crm rounded-xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-slate-400 font-bold uppercase text-[10px] tracking-wider flex items-center gap-1.5">
+                          <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                          Open Tracking
+                        </p>
+                        <span className="font-bold text-txt-primary">
+                          {openInfo.isOpened ? "Detected" : "Not Opened Yet"}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[11px]">
+                        <div>
+                          <p className="text-slate-400 text-[10px]">Open Count</p>
+                          <p className="font-bold text-txt-primary text-sm">{openInfo.openCount}</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400 text-[10px]">First Opened</p>
+                          <p className="font-medium text-txt-primary">
+                            {openInfo.firstOpenedAt ? new Date(openInfo.firstOpenedAt).toLocaleString() : "—"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400 text-[10px]">Last Opened</p>
+                          <p className="font-medium text-txt-primary">
+                            {openInfo.lastOpenedAt ? new Date(openInfo.lastOpenedAt).toLocaleString() : "—"}
+                          </p>
+                        </div>
+                      </div>
+                      {/* <p className="text-[10px] text-slate-400 italic">
+                        Note: Open counts reflect pixel loads and may include email privacy proxies or image pre-fetchers.
+                      </p> */}
+                    </div>
+
+                    {/* CLICK TRACKING */}
+                    <div className="border border-border-crm rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-slate-400 font-bold uppercase text-[10px] tracking-wider flex items-center gap-1.5">
+                          <MousePointerClick className="w-3.5 h-3.5 text-blue-600" />
+                          Click Tracking
+                        </p>
+                        <span className="font-semibold text-txt-secondary">
+                          {clickInfo.totalClickedLinks} clicked link{clickInfo.totalClickedLinks === 1 ? "" : "s"} ({clickInfo.totalClickCount} total clicks)
+                        </span>
+                      </div>
+
+                      {clickInfo.links.length === 0 ? (
+                        <p className="text-slate-400 text-xs">No trackable HTTP/HTTPS links in this email.</p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {clickInfo.links.map((lnk, idx) => (
+                            <div key={lnk.id} className="bg-slate-50 dark:bg-slate-900/30 border border-border-crm rounded-lg p-3 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-txt-primary">
+                                  Link {idx + 1}: {lnk.linkText}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px] shrink-0">
+                                  {lnk.clickCount} click{lnk.clickCount === 1 ? "" : "s"}
+                                </span>
+                              </div>
+                              <a
+                                href={lnk.originalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] text-primary hover:underline flex items-center gap-1 break-all"
+                              >
+                                <span>{lnk.originalUrl}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                              </a>
+                              <div className="flex flex-wrap gap-4 text-[10px] text-slate-400 pt-1">
+                                <span>First Clicked: {lnk.firstClickedAt ? new Date(lnk.firstClickedAt).toLocaleString() : "—"}</span>
+                                <span>Last Clicked: {lnk.lastClickedAt ? new Date(lnk.lastClickedAt).toLocaleString() : "—"}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* CHRONOLOGICAL EVENT TIMELINE */}
+                    <EmailActivityTimeline
+                      initialEvents={trackingDetails?.timeline || []}
+                      title="Email Event History"
+                    />
+
+                    {info.attachments && (
+                      <div>
+                        <p className="text-slate-400 font-semibold uppercase text-[10px]">Attachments</p>
+                        <p className="font-medium text-txt-primary mt-0.5">{info.attachments}</p>
+                      </div>
+                    )}
+
+                    <div className="border-t border-border-crm pt-4">
+                      <p className="text-slate-400 font-semibold uppercase text-[10px] mb-2">Email Body</p>
+                      <div
+                        className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-border-crm rounded-xl max-h-96 overflow-y-auto overflow-x-auto text-xs whitespace-pre-wrap break-words leading-relaxed max-w-full"
+                        dangerouslySetInnerHTML={{ __html: info.emailBody }}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
-      )}
-    </div>
+      )}   </div>
   );
 }

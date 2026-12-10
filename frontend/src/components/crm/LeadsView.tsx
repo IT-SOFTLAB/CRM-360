@@ -4,6 +4,7 @@ import AssignConfirmModal from './AssignConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import CurrencyDropdown from './CurrencyDropdown';
 import React, { useState, useEffect } from 'react';
+import EmailActivityTimeline from './EmailActivityTimeline';
 
 import {
   Trash2,
@@ -751,7 +752,11 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
                     </div>
                   </div>
                 </div>
-
+<EmailActivityTimeline
+                  leadId={selectedLead.id}
+                  email={selectedLead.email}
+                  title="Email Activity Timeline"
+                />
               </div>
               <div className="border-t border-border-crm pt-4 flex gap-2 shrink-0">
               <button

@@ -1,9 +1,10 @@
 const {
     getGraphClient,
     getOutlookTokens
-}=require("../services/graphService");
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+} = require("../services/graphService");
+const prisma = require("../config/prisma");
+const emailTrackingService = require("../services/emailTrackingService");
+const { parseRecipientList } = require("../utils/emailTrackingUtils");
 
 
 const logOutgoingEmail = async (logData) => {
@@ -204,143 +205,126 @@ exports.markRead = async (req, res) => {
 
 exports.sendMail = async (req, res) => {
   const uploadedFiles = req.files || [];
-  const graphAttachments = uploadedFiles.map(file => ({
+  const graphAttachments = uploadedFiles.map((file) => ({
     "@odata.type": "#microsoft.graph.fileAttachment",
     name: file.originalname,
     contentType: file.mimetype,
-    contentBytes: file.buffer.toString("base64")
-}));
-  const recipientEmail = req.body.to;
+    contentBytes: file.buffer.toString("base64"),
+  }));
+
+  const recipientEmail = String(req.body.to || "").trim();
+  const ccList = parseRecipientList(req.body.cc);
+  const bccList = parseRecipientList(req.body.bcc);
   const subject = req.body.subject || "(No Subject)";
   const body = req.body.body || "";
- const attachments = JSON.stringify(
-    uploadedFiles.map(file => ({
-        name: file.originalname,
-        size: file.size,
-        type: file.mimetype
+  const attachments = JSON.stringify(
+    uploadedFiles.map((file) => ({
+      name: file.originalname,
+      size: file.size,
+      type: file.mimetype,
     }))
-);
+  );
   const userId = req.user?.id || "System";
 
-  // Validate email address
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const isValidEmail = emailRegex.test(recipientEmail);
 
-  // Dynamic Lead/Opportunity Lookup
-  let leadId = req.body.leadId || null;
-  let opportunityId = req.body.opportunityId || null;
-  
-  try {
-    if (!leadId) {
-      const leadObj = await prisma.lead.findFirst({
-        where: { email: { equals: recipientEmail, mode: 'insensitive' }, organizationId: req.organizationId }
-      });
-      if (leadObj) leadId = leadObj.id;
-    }
-    if (!opportunityId) {
-      const oppObj = await prisma.opportunity.findFirst({
-        where: { email: { equals: recipientEmail, mode: 'insensitive' }, organizationId: req.organizationId }
-      });
-      if (oppObj) opportunityId = oppObj.id;
-    }
-  } catch (err) {
-    console.error("Prisma error during lead/opp lookup:", err);
-  }
+  const leadId = req.body.leadId || null;
+  const opportunityId = req.body.opportunityId || null;
+  const customerId = req.body.customerId || null;
 
   if (!isValidEmail) {
-    // Log as Invalid
-    const logData = {
+    await emailTrackingService.logInvalidEmail({
       organizationId: req.organizationId,
       recipientEmail,
       subject,
+      rawBody: body,
+      sentByUserId: userId,
       leadId,
       opportunityId,
-      sentByUserId: userId,
-      status: "Invalid",
-      errorMessage: "Recipient email address is invalid.",
+      customerId,
       attachments,
-      emailBody: body
-    };
-    await logOutgoingEmail(logData);
+      errorMessage: "Recipient email address is invalid.",
+    });
+
     return res.status(400).json({
       success: false,
-      message: "Recipient email address is invalid."
+      message: "Recipient email address is invalid.",
     });
   }
 
   try {
+    const prepared = await emailTrackingService.prepareTrackedOutgoingEmail({
+      req,
+      organizationId: req.organizationId,
+      recipientEmail,
+      subject,
+      rawBody: body,
+      sentByUserId: userId,
+      leadId,
+      opportunityId,
+      customerId,
+      ccEmails: ccList.length > 0 ? ccList.join(", ") : null,
+      bccEmails: bccList.length > 0 ? bccList.join(", ") : null,
+      attachments,
+      source: "email_client",
+    });
+
     let status = "Sent";
     let errorMessage = null;
 
     const outlookTokens = await getOutlookTokens(req);
     if (outlookTokens?.accessToken) {
-      // Send via real Microsoft Graph API
       try {
         const client = getGraphClient(outlookTokens.accessToken);
-       await client.api("/me/sendMail").post({
-    message: {
-        subject: subject,
-
-        body: {
-            contentType: "HTML",
-            content: body
-                .split("\n\n")
-                .map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`)
-                .join("")
-        },
-
-        toRecipients: [
-            {
-                emailAddress: {
-                    address: recipientEmail
-                }
-            }
-        ],
-
-        attachments: graphAttachments
-    }
-});
+        await client.api("/me/sendMail").post({
+          message: {
+            subject,
+            body: {
+              contentType: "HTML",
+              content: prepared.trackedHtmlBody,
+            },
+            toRecipients: [{ emailAddress: { address: recipientEmail } }],
+            ...(ccList.length > 0
+              ? { ccRecipients: ccList.map((address) => ({ emailAddress: { address } })) }
+              : {}),
+            ...(bccList.length > 0
+              ? { bccRecipients: bccList.map((address) => ({ emailAddress: { address } })) }
+              : {}),
+            attachments: graphAttachments,
+          },
+          saveToSentItems: true,
+        });
       } catch (graphErr) {
         console.error("Microsoft Graph send failed, marking as Failed:", graphErr);
         status = "Failed";
         errorMessage = graphErr.message;
+        await emailTrackingService.markSendFailed(prepared.emailLog.id, errorMessage);
       }
     } else {
-      // Simulating email send (mock fallback)
       console.log("Outlook not connected. Simulating email send (mock).");
       status = "Sent";
     }
 
-    const logData = {
-      organizationId: req.organizationId,
-      recipientEmail,
-      subject,
-      leadId,
-      opportunityId,
-      sentByUserId: userId,
-      status,
-      errorMessage,
-      attachments,
-      emailBody: body
-    };
-    await logOutgoingEmail(logData);
-
     if (status === "Failed") {
       return res.status(500).json({
         success: false,
-        message: errorMessage
+        message: errorMessage,
+        emailLogId: prepared.emailLog.id,
       });
     }
 
-    res.json({
-      success: true
+    return res.json({
+      success: true,
+      emailLogId: prepared.emailLog.id,
+      trackingToken: prepared.trackingToken,
+      trackedLinksCount: prepared.trackedLinksCount,
     });
-
   } catch (err) {
     console.error("Send Mail Error:", err);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 };
@@ -897,10 +881,65 @@ exports.sendDraft = async (req, res) => {
 
 exports.getEmailLogs = async (req, res) => {
   try {
+    const organizationId = req.organizationId;
+    const role = String(req.user?.role || "").toUpperCase().replace(/[\s_]+/g, "_");
+    const isAdminLike = role === "ADMIN" || role === "SUPER_ADMIN";
+
+    const where = {
+      organizationId,
+      ...(isAdminLike ? {} : { sentByUserId: req.user.id }),
+    };
+
     const logs = await prisma.emailLog.findMany({
-      orderBy: { sentAt: 'desc' }
+      where,
+      orderBy: { sentAt: "desc" },
+      include: {
+        tracking: {
+          include: {
+            openEvents: { orderBy: { openedAt: "asc" } },
+            links: {
+              orderBy: { createdAt: "asc" },
+              include: {
+                clickEvents: { orderBy: { clickedAt: "asc" } },
+              },
+            },
+          },
+        },
+      },
     });
-    return res.json(logs);
+
+    const senderIds = [
+      ...new Set(logs.map((l) => l.sentByUserId).filter((id) => id && id !== "System")),
+    ];
+    const users =
+      senderIds.length > 0
+        ? await prisma.user.findMany({
+            where: { id: { in: senderIds } },
+            select: { id: true, name: true, email: true },
+          })
+        : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    const formattedLogs = logs.map((log) => {
+      const sender = userMap.get(log.sentByUserId) || null;
+      const details = emailTrackingService.formatTrackingDetails(log, sender);
+      return {
+        ...log,
+        status: details.status,
+        statusCode: details.statusCode,
+        sentByName: details.sentByName,
+        openCount: details.openTracking.openCount,
+        firstOpenedAt: details.openTracking.firstOpenedAt,
+        lastOpenedAt: details.openTracking.lastOpenedAt,
+        totalClickCount: details.clickTracking.totalClickCount,
+        totalClickedLinks: details.clickTracking.totalClickedLinks,
+        firstClickedAt: details.clickTracking.firstClickedAt,
+        lastClickedAt: details.clickTracking.lastClickedAt,
+        trackingDetails: details,
+      };
+    });
+
+    return res.json(formattedLogs);
   } catch (err) {
     console.error("Prisma logs fetch failed:", err);
     return res.status(500).json({ message: "Failed to load email logs" });
@@ -909,57 +948,63 @@ exports.getEmailLogs = async (req, res) => {
 
 exports.sendBulkMail = async (req, res) => {
   const uploadedFiles = req.files || [];
- 
-const {
-    opportunityIds,
-    cc,
-    bcc,
-    subject,
-    body
-} = req.body;
+  const { opportunityIds, cc, bcc, subject, body } = req.body;
   const userId = req.user?.id || "System";
+  const ccList = parseRecipientList(cc);
+  const bccList = parseRecipientList(bcc);
 
-  if (!opportunityIds || !Array.isArray(opportunityIds) || opportunityIds.length === 0) {
+  let parsedOpportunityIds = [];
+  if (Array.isArray(opportunityIds)) {
+    parsedOpportunityIds = opportunityIds;
+  } else if (typeof opportunityIds === "string") {
+    const trimmed = opportunityIds.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) parsedOpportunityIds = parsed;
+      } catch {
+        parsedOpportunityIds = [];
+      }
+    } else if (trimmed) {
+      parsedOpportunityIds = [trimmed];
+    }
+  }
+  parsedOpportunityIds = parsedOpportunityIds
+    .map((id) => String(id || "").trim())
+    .filter(Boolean);
+
+  if (parsedOpportunityIds.length === 0) {
     return res.status(400).json({
       success: false,
-      message: "No opportunities selected."
+      message: "No opportunities selected.",
     });
   }
 
   if (!subject || !body) {
     return res.status(400).json({
       success: false,
-      message: "Subject and body are required."
+      message: "Subject and body are required.",
     });
   }
 
   try {
-
     const opportunities = await prisma.opportunity.findMany({
       where: {
-        id: {
-          in: opportunityIds
-        }
+        id: { in: parsedOpportunityIds },
+        organizationId: req.organizationId,
       },
       select: {
         id: true,
+        leadId: true,
         email: true,
-        customerName: true
-      }
+        customerName: true,
+      },
     });
-
-    const recipients = opportunities
-      .filter(o => o.email)
-      .map(o => ({
-        emailAddress: {
-          address: o.email
-        }
-      }));
-
-    if (recipients.length === 0) {
+    const validOpportunities = opportunities.filter((o) => o.email);
+    if (validOpportunities.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "No valid email addresses found."
+        message: "No valid email addresses found.",
       });
     }
 
@@ -967,68 +1012,83 @@ const {
     if (!outlookTokens?.accessToken) {
       return res.status(400).json({
         success: false,
-        message: "Outlook account is not connected."
+        message: "Outlook account is not connected.",
       });
     }
 
     const client = getGraphClient(outlookTokens.accessToken);
-const graphAttachments = uploadedFiles.map(file => ({
-    "@odata.type": "#microsoft.graph.fileAttachment",
-    name: file.originalname,
-    contentType: file.mimetype,
-    contentBytes: file.buffer.toString("base64")
-}));
-  await client.api("/me/sendMail").post({
-    message:{
-    subject,
+    const graphAttachments = uploadedFiles.map((file) => ({
+      "@odata.type": "#microsoft.graph.fileAttachment",
+      name: file.originalname,
+      contentType: file.mimetype,
+      contentBytes: file.buffer.toString("base64"),
+    }));
+    const attachmentsMeta = JSON.stringify(
+      uploadedFiles.map((f) => ({
+        name: f.originalname,
+        size: f.size,
+        type: f.mimetype,
+      }))
+    );
 
-    body:{
-        contentType:"HTML",
-        content:body
-    },
+    let sentCount = 0;
+    let failedCount = 0;
 
-    toRecipients:recipients,
-
-    attachments:graphAttachments
-}
-});
-
-    for (const opp of opportunities) {
-
-      if (!opp.email) continue;
-
-      await logOutgoingEmail({
+    // Send individually so every recipient receives a unique tracking pixel & unique link tokens
+    for (const opp of validOpportunities) {
+      const prepared = await emailTrackingService.prepareTrackedOutgoingEmail({
+        req,
+        organizationId: req.organizationId,
         recipientEmail: opp.email,
+        recipientName: opp.customerName,
         subject,
-        opportunityId: opp.id,
+        rawBody: body,
         sentByUserId: userId,
-        status: "Sent",
-        emailBody: body,
-      attachments: JSON.stringify(
-    uploadedFiles.map(f => ({
-        name:f.originalname,
-        size:f.size,
-        type:f.mimetype
-    }))
-)
+        leadId: opp.leadId || null,
+        opportunityId: opp.id,
+        ccEmails: ccList.length > 0 ? ccList.join(", ") : null,
+        bccEmails: bccList.length > 0 ? bccList.join(", ") : null,
+        attachments: attachmentsMeta,
+        source: "bulk_email",
       });
 
+      try {
+        await client.api("/me/sendMail").post({
+          message: {
+            subject,
+            body: {
+              contentType: "HTML",
+              content: prepared.trackedHtmlBody,
+            },
+            toRecipients: [{ emailAddress: { address: opp.email } }],
+            ...(ccList.length > 0
+              ? { ccRecipients: ccList.map((address) => ({ emailAddress: { address } })) }
+              : {}),
+            ...(bccList.length > 0
+              ? { bccRecipients: bccList.map((address) => ({ emailAddress: { address } })) }
+              : {}),
+            attachments: graphAttachments,
+          },
+          saveToSentItems: true,
+        });
+        sentCount += 1;
+      } catch (graphErr) {
+        failedCount += 1;
+        await emailTrackingService.markSendFailed(prepared.emailLog.id, graphErr.message);
+      }
     }
 
-    res.json({
-      success: true,
-      totalSent: recipients.length,
-      message: `Email sent to ${recipients.length} recipients.`
+    return res.json({
+      success: sentCount > 0,
+      totalSent: sentCount,
+      failedCount,
+      message: `Email sent to ${sentCount} recipient(s)${failedCount ? `, ${failedCount} failed` : ""}.`,
     });
-
   } catch (err) {
-
     console.error(err);
-
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
-
   }
 };

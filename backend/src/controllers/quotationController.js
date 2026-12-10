@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { generateQuotationPDF } = require("../services/pdfService");
 const { getCache, setCache, deletePatternCache } = require("../config/redisCache");
-
+const emailTrackingService = require("../services/emailTrackingService");
 
 const invalidateQuotationCache = async (organizationId) => {
   if (!organizationId) return;
@@ -561,46 +561,63 @@ CRM 360 Team
 </div>
 `;
 
-  await client.api("/me/sendMail").post({
-  message: {
-    subject: `Quotation ${quotation.quotationNumber}`,
+     const subject = `Quotation ${quotation.quotationNumber}`;
+    const prepared = await emailTrackingService.prepareTrackedOutgoingEmail({
+      req,
+      organizationId: req.organizationId,
+      recipientEmail: quotation.customerEmailSnapshot,
+      recipientName: quotation.customerNameSnapshot,
+      subject,
+      rawBody: html,
+      sentByUserId: req.user?.id || "System",
+      opportunityId: quotation.opportunityId || null,
+      customerId: quotation.customerId || null,
+      attachments: JSON.stringify([{ name: `Quotation-${quotation.quotationNumber}.pdf` }]),
+      source: "quotation",
+    });
 
-    body: {
-      contentType: "HTML",
-      content: html,
-    },
-
-    toRecipients: [
-      {
-        emailAddress: {
-          address: quotation.customerEmailSnapshot,
+    try {
+      await client.api("/me/sendMail").post({
+        message: {
+          subject,
+          body: {
+            contentType: "HTML",
+            content: prepared.trackedHtmlBody,
+          },
+          toRecipients: [
+            {
+              emailAddress: {
+                address: quotation.customerEmailSnapshot,
+              },
+            },
+          ],
+          attachments,
         },
-      },
-    ],
+        saveToSentItems: true,
+      });
+    } catch (graphErr) {
+      await emailTrackingService.markSendFailed(prepared.emailLog.id, graphErr.message);
+      throw graphErr;
+    }
 
-    attachments,
-  },
-
-  saveToSentItems: true,
-});
-if (fs.existsSync(pdfPath)) {
-  fs.unlinkSync(pdfPath);
-}
+    if (fs.existsSync(pdfPath)) {
+      fs.unlinkSync(pdfPath);
+    }
 
     await prisma.quotation.update({
       where: {
-        id: quotation.id
+        id: quotation.id,
       },
       data: {
-        status: "Sent"
-      }
+        status: "Sent",
+      },
     });
 
     res.json({
       success: true,
-      message: "Quotation sent successfully."
+      emailLogId: prepared.emailLog.id,
+      message: "Quotation sent successfully.",
     });
-
   } catch (err) {
 
     console.error(err);
