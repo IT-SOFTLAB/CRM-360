@@ -906,7 +906,7 @@ Output
             "action":"send",
             "parameters":{
                 "lead":"Rahul Sharma",
-                "template":"followup"
+                "template":"follow_up"
             }
         }
     ]
