@@ -50,6 +50,15 @@ export default function SalesTeamView() {
   });
   const [assignLoading, setAssignLoading] = useState(false);
   const crm = useCRM();
+
+const user = crm.user;
+
+const userRole = (user?.role || '')
+  .toUpperCase()
+  .replace(/[\s-]+/g, '_');
+
+const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(userRole);
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const teamParam = searchParams.get('team');
@@ -69,6 +78,7 @@ export default function SalesTeamView() {
   const [starredOpps, setStarredOpps] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [assignmentMode, setAssignmentMode] = useState<'self' | 'equally'>('self');
   const [oppsPage, setOppsPage] = useState(1);
   const [oppsPageSize, setOppsPageSize] = useState(10);
   const [leadsPage, setLeadsPage] = useState(1);
@@ -139,8 +149,9 @@ export default function SalesTeamView() {
       return;
     }
 
-    const formData = new FormData();
-    formData.append('file', file);
+   const formData = new FormData();
+formData.append('file', file);
+formData.append('assignmentMode', assignmentMode);
 
     setImporting(true);
     crm.addToast('info', 'Uploading leads file...');
@@ -752,16 +763,16 @@ export default function SalesTeamView() {
       const isLeader = m.id === team.leaderId;
       const displayName = isLeader ? `${m.name} (Leader)` : m.name;
 
-      const uLeads = crm.leads.filter((l: any) => {
-        const isConvertedStatus = ['converted', 'won', 'lost'].includes((l.status || '').toLowerCase());
-        const hasMatchingOpp = (l.id && oppLeadIds.includes(l.id)) || 
-                               (l.contactName && oppCustomerNames.includes(l.contactName.toLowerCase().trim()));
-        
-        return !isConvertedStatus && !hasMatchingOpp && (
-          l.assignedUserId === m.id || 
-          (l.assignedUser && l.assignedUser.trim().toLowerCase() === m.name?.trim().toLowerCase())
-        );
-      });
+     const uLeads = crm.leads.filter((l: any) => {
+  return (
+    l.assignedUserId === m.id ||
+    (
+      l.assignedUser &&
+      l.assignedUser.trim().toLowerCase() ===
+        m.name?.trim().toLowerCase()
+    )
+  );
+});
       const uOpps = crm.opportunities.filter((o: any) => 
         o.assignedSalespersonId === m.id || 
         (o.assignedSalesperson && o.assignedSalesperson.trim().toLowerCase() === m.name?.trim().toLowerCase())
@@ -921,7 +932,10 @@ export default function SalesTeamView() {
                 onChange={handleImportLeads}
               />
               <button
-                onClick={() => setShowImportModal(true)}
+              onClick={() => {
+  setAssignmentMode('self');
+  setShowImportModal(true);
+}}
                 disabled={importing}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-2 text-xs font-semibold transition flex items-center justify-center space-x-1.5 shadow-lg shadow-emerald-500/10 cursor-pointer flex-1 xl:flex-none w-full xl:w-auto disabled:opacity-50"
               >
@@ -1964,6 +1978,56 @@ export default function SalesTeamView() {
             
             {/* Scrollable Terms Text Container */}
             <div className="overflow-y-auto pr-1 space-y-4 mb-5 text-txt-secondary leading-relaxed bg-bg-main p-4 rounded-xl border border-border-crm max-h-[50vh]">
+
+           
+{/* Lead Assignment Mode */}
+<div className="mb-4">
+  <h5 className="font-bold text-txt-primary mb-2">
+    How should imported leads be assigned?
+  </h5>
+
+  {isAdmin && (
+    <label className="flex items-start gap-3 p-3 mb-2 rounded-xl border border-border-crm bg-card cursor-pointer">
+      <input
+        type="radio"
+        name="assignmentMode"
+        value="equally"
+        checked={assignmentMode === 'equally'}
+        onChange={() => setAssignmentMode('equally')}
+        className="mt-1 accent-indigo-600"
+      />
+
+      <div>
+        <p className="font-bold text-txt-primary">
+          Distribute equally among active employees
+        </p>
+        <p className="text-[10px] text-txt-secondary mt-1">
+          Leads will be divided equally among eligible active employees.
+        </p>
+      </div>
+    </label>
+  )}
+
+  <label className="flex items-start gap-3 p-3 rounded-xl border border-border-crm bg-card cursor-pointer">
+    <input
+      type="radio"
+      name="assignmentMode"
+      value="self"
+      checked={assignmentMode === 'self'}
+      onChange={() => setAssignmentMode('self')}
+      className="mt-1 accent-indigo-600"
+    />
+
+    <div>
+      <p className="font-bold text-txt-primary">
+        Assign all leads to me
+      </p>
+      <p className="text-[10px] text-txt-secondary mt-1">
+        All successfully imported leads will be assigned to you.
+      </p>
+    </div>
+  </label>
+</div>
                <p className="font-bold text-txt-primary">
                 Please read and accept the instructions below before importing your leads list.
               </p>

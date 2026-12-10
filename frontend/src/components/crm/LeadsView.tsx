@@ -1008,82 +1008,89 @@ if (!validateLinkedIn(leadForm.linkedinId)) {
         }
 
 
-{/* Call Confirmation Modal */}
+
+{/* CRM-360 Calling Screen */}
 {callLead && (
   <div
     className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
     onClick={() => setCallLead(null)}
   >
     <div
-      className="bg-card border border-border-crm rounded-2xl shadow-2xl w-full max-w-md p-6"
+      className="bg-card border border-border-crm rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Modal Header */}
-      <div className="flex items-center gap-3 mb-5">
-        <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-          <Phone className="w-6 h-6 text-green-600" />
-        </div>
-
+      {/* Header */}
+      <div className="flex items-center justify-between p-5 border-b border-border-crm">
         <div>
-          <h3 className="text-base font-bold text-txt-primary">
-            Confirm Call
+          <h3 className="font-bold text-base text-txt-primary">
+            CRM-360 Phone
           </h3>
           <p className="text-xs text-txt-secondary">
-            CRM-360 Lead Communication
-          </p>
-        </div>
-      </div>
-
-      {/* Lead Details */}
-      <div className="bg-bg-main border border-border-crm rounded-xl p-4 mb-5">
-        <p className="text-xs text-txt-secondary mb-1">
-          Lead Contact
-        </p>
-
-        <p className="font-bold text-sm text-txt-primary">
-          {callLead.contactName}
-        </p>
-
-        <div className="flex items-center gap-2 mt-2">
-          <Phone className="w-4 h-4 text-green-600" />
-          <p className="text-sm font-semibold text-txt-primary">
-            {callLead.phone}
+            Browser Calling
           </p>
         </div>
 
-        {callLead.company && (
-          <p className="text-xs text-txt-secondary mt-2">
-            {callLead.company}
-          </p>
-        )}
-      </div>
-
-      <p className="text-sm text-txt-secondary mb-6">
-        Are you sure you want to call this lead?
-      </p>
-
-      {/* Modal Actions */}
-      <div className="flex gap-3">
         <button
           type="button"
           onClick={() => setCallLead(null)}
-          className="flex-1 px-4 py-2.5 rounded-xl border border-border-crm text-txt-primary font-semibold hover:bg-bg-main transition"
+          className="p-2 rounded-lg hover:bg-bg-main"
         >
-          Cancel
+          <X size={18} />
+        </button>
+      </div>
+
+      {/* Lead Details */}
+      <div className="p-5 text-center">
+        <div className="w-16 h-16 mx-auto rounded-full bg-green-100 flex items-center justify-center mb-3">
+          <Phone size={28} className="text-green-600" />
+        </div>
+
+        <h4 className="font-bold text-lg text-txt-primary">
+          {callLead.contactName}
+        </h4>
+
+        <p className="text-sm text-txt-secondary mt-1">
+          {callLead.company || "CRM Contact"}
+        </p>
+
+        <input
+          type="tel"
+          value={String(callLead.phone || "").replace(/[^\d+]/g, "")}
+          readOnly
+          className="w-full mt-5 text-center text-xl font-semibold bg-bg-main border border-border-crm rounded-xl p-3 text-txt-primary"
+        />
+
+        <div className="mt-5 p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <p className="text-xs text-amber-700">
+            Browser calling is not connected yet. Exotel integration is required to place real calls.
+          </p>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="p-5 pt-0">
+        <button
+          type="button"
+          disabled
+          title="Available after Exotel integration"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gray-300 text-white font-semibold cursor-not-allowed"
+        >
+          <Phone size={18} />
+          Start Call
         </button>
 
-        <a
-          href={`tel:${String(callLead.phone).replace(/[^\d+]/g, "")}`}
+        <button
+          type="button"
           onClick={() => setCallLead(null)}
-          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold transition"
+          className="w-full mt-3 py-2.5 rounded-xl border border-border-crm text-txt-primary font-semibold hover:bg-bg-main"
         >
-          <Phone className="w-4 h-4" />
-          Confirm & Call
-        </a>
+          Close
+        </button>
       </div>
     </div>
   </div>
 )}
+
 <AssignConfirmModal
         isOpen={assignModal.isOpen}
         onClose={() => setAssignModal({ isOpen: false, userId: '', userName: '' })}

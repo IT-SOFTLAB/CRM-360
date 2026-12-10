@@ -17,17 +17,18 @@ const invalidateLeadCache = async (organizationId) => {
 // ==========================================
 // CREATE LEAD ASSIGNMENT NOTIFICATION
 // ==========================================
-
 const createLeadAssignmentNotification = async (
   assignedUserId,
   organizationId,
   title,
   message
 ) => {
-  try {
-    if (!assignedUserId || !organizationId) return;
+  if (!assignedUserId || !organizationId) {
+    console.warn("Notification skipped: Missing user or organization ID.");
+    return false;
+  }
 
-    // Verify that the assigned employee belongs to this organization
+  try {
     const employee = await prisma.user.findFirst({
       where: {
         id: assignedUserId,
@@ -39,13 +40,14 @@ const createLeadAssignmentNotification = async (
     });
 
     if (!employee) {
-      console.warn(
-        "Lead notification skipped: Employee not found in organization."
-      );
-      return;
+      console.warn("Notification skipped: User not found.", {
+        assignedUserId,
+        organizationId
+      });
+      return false;
     }
 
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: employee.id,
         title,
@@ -54,15 +56,12 @@ const createLeadAssignmentNotification = async (
       }
     });
 
-    console.log(
-      `Lead assignment notification created for user: ${employee.id}`
-    );
+    console.log("Lead assignment notification created:", notification.id);
 
+    return true;
   } catch (error) {
-    console.error(
-      "Lead assignment notification error:",
-      error
-    );
+    console.error("Lead assignment notification error:", error);
+    return false;
   }
 };
 
@@ -521,6 +520,39 @@ const importLeads = async (req, res) => {
       });
     }
 
+// Determine how imported leads should be assigned
+const assignmentMode = (
+  req.body.assignmentMode || "self"
+).toLowerCase();
+
+if (!["self", "equally"].includes(assignmentMode)) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid assignment mode"
+  });
+}
+
+
+
+
+
+
+
+// Logged-in user who is importing the leads
+if (!req.user?.id) {
+  return res.status(401).json({
+    success: false,
+    message: "User authentication required"
+  });
+}
+
+const adminAssignee = {
+  id: req.user.id,
+  name: req.user.name
+};
+
+let eligibleUsers = [];
+
     // Read Excel / CSV file
     let workbook;
 
@@ -604,47 +636,37 @@ const importLeads = async (req, res) => {
       return JSON.stringify(fields.map(normalizeValue));
     };
 
-    // Resolve default assignee
-    const { teamId } = req.query;
-
-    let initialAssigneeName = req.user?.name || "Admin";
-    let initialAssigneeId = req.user?.id || null;
-
-    if (teamId) {
-      try {
-        const team = await prisma.salesTeam.findFirst({
-          where: {
-            id: teamId,
-            organizationId
-          },
-          include: {
-            leader: true,
-            members: {
-              select: {
-                id: true,
-                name: true
-              }
-            }
-          }
-        });
-
-        if (team) {
-          if (team.leader) {
-            initialAssigneeName = team.leader.name;
-            initialAssigneeId = team.leader.id;
-          } else if (team.members?.length > 0) {
-            initialAssigneeName = team.members[0].name;
-            initialAssigneeId = team.members[0].id;
-          }
-        }
-      } catch (teamErr) {
-        console.warn(
-          "Failed to resolve team leader:",
-          teamErr.message
-        );
-      }
+  // Fetch employees only when equal distribution is selected
+if (assignmentMode === "equally") {
+  eligibleUsers = await prisma.user.findMany({
+    where: {
+      organizationId,
+      role: {
+        equals: "User",
+        mode: "insensitive"
+      },
+      status: {
+        equals: "Active",
+        mode: "insensitive"
+      },
+      isLocked: false
+    },
+    select: {
+      id: true,
+      name: true
+    },
+    orderBy: {
+      createdAt: "asc"
     }
+  });
 
+  if (eligibleUsers.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "No active employees available for equal distribution."
+    });
+  }
+}
     // 1. Fetch existing leads of this organization
     const existingLeads = await prisma.lead.findMany({
       where: { organizationId },
@@ -758,6 +780,15 @@ if (
           continue;
         }
 
+        // Select the assignee for this successfully processed lead
+let currentAssignee;
+
+if (assignmentMode === "equally") {
+  const userIndex = createdLeads.length % eligibleUsers.length;
+  currentAssignee = eligibleUsers[userIndex];
+} else {
+  currentAssignee = adminAssignee;
+}
         // 4. Create Lead and corresponding Opportunity together
         // so a failed Opportunity creation does not leave
         // an incomplete imported Lead.
@@ -774,8 +805,8 @@ if (
               linkedinId: leadData.linkedinId,
               source: leadData.source,
 
-              assignedUser: initialAssigneeName,
-              assignedUserId: initialAssigneeId,
+             assignedUser: currentAssignee.name,
+assignedUserId: currentAssignee.id,
 
               status: "New",
               dealValue: 0,
@@ -823,6 +854,34 @@ if (
       }
     }
 
+    // 5. Create in-app notifications for imported lead assignments
+if (createdLeads.length > 0) {
+  const leadsByUser = {};
+
+  for (const lead of createdLeads) {
+    if (!lead.assignedUserId) continue;
+
+    if (!leadsByUser[lead.assignedUserId]) {
+      leadsByUser[lead.assignedUserId] = [];
+    }
+
+    leadsByUser[lead.assignedUserId].push(lead);
+  }
+
+  await Promise.all(
+    Object.entries(leadsByUser).map(([userId, leads]) =>
+      createLeadAssignmentNotification(
+        userId,
+        organizationId,
+        "New Leads Assigned",
+        `You have been assigned ${leads.length} imported lead(s).`
+      )
+    )
+  );
+}
+
+
+
     // 5. Clear Redis cache
     if (createdLeads.length > 0) {
       await invalidateLeadCache(organizationId);
@@ -838,6 +897,16 @@ if (
     return res.status(200).json({
       success: true,
       message,
+
+assignment: {
+  mode: assignmentMode,
+  distributedAmong:
+    assignmentMode === "equally" ? eligibleUsers.length : 1,
+  assignedTo:
+    assignmentMode === "self"
+      ? adminAssignee.name
+      : "Eligible employees"
+},
 
       summary: {
         totalUploaded: results.length,
