@@ -6,12 +6,13 @@ import CurrencyDropdown from './CurrencyDropdown';
 import { formatCurrency } from '@/utils/currency';
 
 import React, { useState, useRef } from 'react';
-import { ChevronRight, ChevronDown, Trash2, Plus, X, Briefcase, Calendar, DollarSign, User, Mail, Phone, Tag, Clipboard, Info, CheckCircle2, List, LayoutGrid, Star, Clock, Upload, Loader2 } from 'lucide-react';
+import { ChevronRight, ChevronDown, Trash2, Plus, X, Briefcase, Calendar, DollarSign, User, Mail, Phone, Tag, Clipboard, Info, CheckCircle2, List, LayoutGrid, Star, Clock, Upload, Loader2,Paperclip } from 'lucide-react';
 import QuotationForm from "./QuotationForm";
 import { emailService } from '../../services/email.service';
 import { useCRM } from '../../context/CRMContext';
 import { opportunityService } from "../../services/opportunity.service";
 import DeleteConfirmModal from './DeleteConfirmModal';
+import EmailActivityTimeline from './EmailActivityTimeline';
 
 interface OpportunitiesViewProps {
   opportunities: any[];
@@ -347,6 +348,35 @@ const [deleteLoading, setDeleteLoading] = useState(false);
     body: ""
 });
   const [bulkEmailLoading, setBulkEmailLoading] = useState(false);
+  const [bulkAttachments, setBulkAttachments] = useState<File[]>([]);
+  const bulkFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleBulkAttachmentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.currentTarget.files;
+    if (!files) return;
+    const selectedFiles = Array.from(files);
+
+    setBulkAttachments((prev) => {
+      const unique = selectedFiles.filter(
+        (file) => !prev.some((p) => p.name === file.name && p.size === file.size)
+      );
+      return [...prev, ...unique].slice(0, 10);
+    });
+
+    e.currentTarget.value = "";
+  };
+
+  const removeBulkAttachment = (index: number) => {
+    setBulkAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const closeBulkEmailModal = () => {
+    setShowBulkEmailModal(false);
+    setBulkAttachments([]);
+    if (bulkFileInputRef.current) {
+      bulkFileInputRef.current.value = "";
+    }
+  };
 
 const GENERAL_TEMPLATES = [
     { id: 'blank', label: 'Blank Email', subject: '', body: '' },
@@ -493,63 +523,52 @@ const matchedLead = leads.find((lead) =>
     );
   };
 
- const handleSendBulkEmailSubmit = async (
-  e: React.FormEvent
-) => {
+     const handleSendBulkEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-  e.preventDefault();
+    if (selectedOppIds.length === 0) {
+      addToast("error", "No opportunities selected");
+      return;
+    }
 
-  if (selectedOppIds.length === 0) {
-    addToast("error", "No opportunities selected");
-    return;
-  }
+    try {
+      setBulkEmailLoading(true);
 
-  try {
+      const formData = new FormData();
+      formData.append("opportunityIds", JSON.stringify(selectedOppIds));
+      formData.append("cc", bulkEmailForm.cc);
+      formData.append("bcc", bulkEmailForm.bcc);
+      formData.append("subject", bulkEmailForm.subject);
+      formData.append("body", bulkEmailForm.body);
 
-    setBulkEmailLoading(true);
+      bulkAttachments.forEach((file) => {
+        formData.append("attachments", file);
+      });
 
-  await emailService.sendBulkEmail({
-    opportunityIds: selectedOppIds,
-    cc: bulkEmailForm.cc,
-    bcc: bulkEmailForm.bcc,
-    subject: bulkEmailForm.subject,
-    body: bulkEmailForm.body
-});
+      await emailService.sendBulkEmail(formData);
 
-    addToast(
-      "success",
-      "Bulk email sent successfully!"
-    );
+      addToast("success", "Bulk email sent successfully!");
 
-    setShowBulkEmailModal(false);
+      setBulkEmailForm({
+        cc: "",
+        bcc: "",
+        template: "",
+        subject: "",
+        body: "",
+      });
 
-setBulkEmailForm({
-    cc: "",
-    bcc: "",
-    template: "",
-    subject: "",
-    body: ""
-});
-
-setSelectedTemplateId("");
-setIsTemplateManuallySelected(false);
-setShowBulkEmailModal(true);
-
-  } catch (err: any) {
-
-    addToast(
-      "error",
-      err.response?.data?.message ||
-      "Failed to send bulk email."
-    );
-
-  } finally {
-
-    setBulkEmailLoading(false);
-
-  }
-
-};
+      setSelectedTemplateId("");
+      setIsTemplateManuallySelected(false);
+      closeBulkEmailModal();
+    } catch (err: any) {
+      addToast(
+        "error",
+        err.response?.data?.message || "Failed to send bulk email."
+      );
+    } finally {
+      setBulkEmailLoading(false);
+    }
+  };
 
 const handleBulkDelete = async () => {
   if (selectedOppIds.length === 0) {
@@ -717,7 +736,7 @@ const handleBulkDelete = async () => {
                 {selectedOppIds.length} Selected
               </span>
               <button
-                onClick={() => {
+                     onClick={() => {
                   setBulkEmailForm({
                     cc: "",
                     bcc: "",
@@ -726,6 +745,12 @@ const handleBulkDelete = async () => {
                     body:
                       "Hi,\n\nI wanted to reach out regarding the status of our current project/opportunity. Let me know if you have any questions.\n\nBest regards,\nSuperadmin"
                   });
+                  setSelectedTemplateId("");
+                  setIsTemplateManuallySelected(false);
+                  setBulkAttachments([]);
+                  if (bulkFileInputRef.current) {
+                    bulkFileInputRef.current.value = "";
+                  }
                   setShowBulkEmailModal(true);
                 }}
                 className="bg-primary hover:bg-primary-hover text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow flex items-center gap-1 transition cursor-pointer shrink-0"
@@ -1535,7 +1560,14 @@ const handleBulkDelete = async () => {
                     />
                   </div>
                 </div>
-
+                <div className="lg:col-span-2">
+                  <EmailActivityTimeline
+                    opportunityId={selectedOpp.id}
+                    leadId={selectedOpp.leadId}
+                    email={selectedOpp.email}
+                    title="Email Activity Timeline"
+                  />
+                </div>
               </div>
 
               <div className="border-t border-border-crm pt-3.5 mt-5 flex gap-2 justify-end">
@@ -1628,15 +1660,16 @@ const handleBulkDelete = async () => {
           </div>
         </div>
       )}
-      {showBulkEmailModal && (
+         {showBulkEmailModal && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 transition-all animate-in fade-in duration-200">
-          <div className="bg-card border border-border-crm rounded-2xl shadow-2xl p-6 max-w-md w-full text-txt-primary animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-card border border-border-crm rounded-2xl shadow-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-txt-primary animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center pb-3 border-b border-border-crm mb-4">
               <h4 className="font-extrabold text-sm tracking-tight flex items-center gap-2">
                 <Mail className="w-4 h-4 text-primary" /> Send Bulk Email
               </h4>
               <button
-                onClick={() => setShowBulkEmailModal(false)}
+                type="button"
+                onClick={closeBulkEmailModal}
                 className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-slate-400 hover:text-txt-primary"
               >
                 <X className="w-4 h-4" />
@@ -1646,92 +1679,151 @@ const handleBulkDelete = async () => {
               <div>
                 <label className="block text-slate-400 font-semibold mb-1">To</label>
                 <input
-                  type="text" readOnly
+                  type="text"
+                  readOnly
                   className="w-full border border-border-crm bg-slate-50 dark:bg-slate-900 rounded-xl px-3 py-2 text-txt-secondary font-semibold"
                   value={`${selectedOppIds.length} selected recipients`}
                 />
 
                 <div>
-  <label className="block text-slate-400 font-semibold mb-1">CC</label>
-  <input
-    type="email"
-    value={bulkEmailForm.cc}
-    onChange={(e) =>
-      setBulkEmailForm({
-        ...bulkEmailForm,
-        cc: e.target.value,
-      })
-    }
-    className="w-full border border-border-crm rounded-xl px-3 py-2"
-    placeholder="cc@example.com"
-  />
-</div>
+                  <label className="block text-slate-400 font-semibold mb-1">CC</label>
+                  <input
+                    type="email"
+                    value={bulkEmailForm.cc}
+                    onChange={(e) =>
+                      setBulkEmailForm({
+                        ...bulkEmailForm,
+                        cc: e.target.value,
+                      })
+                    }
+                    className="w-full border border-border-crm rounded-xl px-3 py-2"
+                    placeholder="cc@example.com"
+                  />
+                </div>
 
-
-<div>
-  <label className="block text-slate-400 font-semibold mb-1">BCC</label>
-  <input
-    type="email"
-    value={bulkEmailForm.bcc}
-    onChange={(e) =>
-      setBulkEmailForm({
-        ...bulkEmailForm,
-        bcc: e.target.value,
-      })
-    }
-    className="w-full border border-border-crm rounded-xl px-3 py-2"
-    placeholder="bcc@example.com"
-  />
-</div>
+                <div>
+                  <label className="block text-slate-400 font-semibold mb-1">BCC</label>
+                  <input
+                    type="email"
+                    value={bulkEmailForm.bcc}
+                    onChange={(e) =>
+                      setBulkEmailForm({
+                        ...bulkEmailForm,
+                        bcc: e.target.value,
+                      })
+                    }
+                    className="w-full border border-border-crm rounded-xl px-3 py-2"
+                    placeholder="bcc@example.com"
+                  />
+                </div>
               </div>
-              <div>
-  <label className="block text-slate-400 font-semibold mb-1">
-    Choose Template
-  </label>
 
-  <CustomDropdown
-    value={selectedTemplateId}
-    onChange={(val: string) => handleTemplateChange(val)}
-    options={[
-      { value: '', label: 'Select Template' },
-      ...GENERAL_TEMPLATES.map((t) => ({ value: t.id, label: t.label, group: 'General Templates' })),
-      ...categoryTemplates.map((t) => ({ value: t.id, label: t.label, group: 'Category Templates' }))
-    ]}
-    placeholder="Select Template"
-    variant="card"
-    size="md"
-    className="w-full"
-  />
-</div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">
+                  Choose Template
+                </label>
+
+                <CustomDropdown
+                  value={selectedTemplateId}
+                  onChange={(val: string) => handleTemplateChange(val)}
+                  options={[
+                    { value: '', label: 'Select Template' },
+                    ...GENERAL_TEMPLATES.map((t) => ({ value: t.id, label: t.label, group: 'General Templates' })),
+                    ...categoryTemplates.map((t) => ({ value: t.id, label: t.label, group: 'Category Templates' }))
+                  ]}
+                  placeholder="Select Template"
+                  variant="card"
+                  size="md"
+                  className="w-full"
+                />
+              </div>
+
               <div>
                 <label className="block text-slate-400 font-semibold mb-1">Subject</label>
                 <input
-                  type="text" required
+                  type="text"
+                  required
                   className="w-full border border-border-crm bg-bg-main dark:bg-slate-900 rounded-xl px-3 py-2 text-txt-primary focus:outline-none bg-white"
                   value={bulkEmailForm.subject}
                   onChange={e => setBulkEmailForm({ ...bulkEmailForm, subject: e.target.value })}
                   placeholder="Bulk Update..."
                 />
               </div>
+
               <div>
                 <label className="block text-slate-400 font-semibold mb-1">Body</label>
                 <textarea
-                  required rows={6}
+                  required
+                  rows={6}
                   className="w-full border border-border-crm bg-bg-main dark:bg-slate-900 rounded-xl px-3 py-2 text-txt-primary focus:outline-none bg-white resize-none"
                   value={bulkEmailForm.body}
                   onChange={e => setBulkEmailForm({ ...bulkEmailForm, body: e.target.value })}
                   placeholder="Enter bulk message details here..."
                 />
               </div>
+
+              <div className="space-y-2">
+                <label className="block text-slate-400 font-semibold">
+                  Attachments (max 10 files)
+                </label>
+                <input
+                  ref={bulkFileInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={handleBulkAttachmentChange}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (bulkFileInputRef.current) {
+                      bulkFileInputRef.current.value = "";
+                      bulkFileInputRef.current.click();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 border border-border-crm rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-txt-primary cursor-pointer"
+                >
+                  <Paperclip className="w-3.5 h-3.5 text-primary" />
+                  <span>Add Attachment</span>
+                </button>
+
+                {bulkAttachments.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    {bulkAttachments.map((file, index) => (
+                      <div
+                        key={`${file.name}-${file.size}-${index}`}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border-crm px-3 py-1.5 bg-slate-50/70 dark:bg-slate-900/60"
+                      >
+                        <span className="truncate text-txt-primary">
+                          {file.name}{" "}
+                          <span className="text-slate-400">
+                            ({(file.size / 1024).toFixed(1)} KB)
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeBulkAttachment(index)}
+                          className="text-rose-500 hover:text-rose-700 font-semibold shrink-0 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="flex gap-2 pt-2">
                 <button
-                  type="button" onClick={() => setShowBulkEmailModal(false)}
+                  type="button"
+                  onClick={closeBulkEmailModal}
                   className="flex-1 border border-border-crm hover:bg-slate-50 dark:hover:bg-slate-850 rounded-xl py-2 font-semibold text-txt-primary cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit" disabled={bulkEmailLoading}
+                  type="submit"
+                  disabled={bulkEmailLoading}
                   className="flex-1 bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl py-2 font-semibold shadow cursor-pointer flex items-center justify-center gap-2"
                 >
                   {bulkEmailLoading && <Loader2 className="w-4 h-4 animate-spin" />}

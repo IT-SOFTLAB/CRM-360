@@ -347,22 +347,105 @@ model AuditLog {
 }
 
 model EmailLog {
-  id             String   @id
+  id             String         @id
   recipientEmail String
   subject        String
   leadId         String?
   opportunityId  String?
   sentByUserId   String
-  status         String   @default("Sent")
+  status         String         @default("Sent")
   errorMessage   String?
   attachments    String?
   emailBody      String
-  sentAt         DateTime @default(now())
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime
-  organizationId String   @default("orgA")
+  sentAt         DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organizationId String         @default("orgA")
+  bccEmails      String?
+  bounceReason   String?
+  bouncedAt      DateTime?
+  ccEmails       String?
+  customerId     String?
+  recipientName  String?
+  source         String?        @default("email_client")
+  tracking       EmailTracking?
 
   @@index([organizationId])
+  @@index([organizationId, sentAt])
+  @@index([leadId])
+  @@index([opportunityId])
+  @@index([customerId])
+  @@index([recipientEmail])
+}
+
+model EmailTracking {
+  id              String              @id @default(cuid())
+  emailLogId      String              @unique
+  organizationId  String              @default("orgA")
+  trackingToken   String              @unique
+  recipientEmail  String
+  firstOpenedAt   DateTime?
+  lastOpenedAt    DateTime?
+  openCount       Int                 @default(0)
+  firstClickedAt  DateTime?
+  lastClickedAt   DateTime?
+  totalClickCount Int                 @default(0)
+  computedStatus  String              @default("SENT")
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  links           EmailLinkTracking[]
+  openEvents      EmailOpenEvent[]
+  emailLog        EmailLog            @relation(fields: [emailLogId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([recipientEmail])
+  @@index([computedStatus])
+}
+
+model EmailOpenEvent {
+  id              String        @id @default(cuid())
+  emailTrackingId String
+  openedAt        DateTime      @default(now())
+  userAgent       String?
+  ipHash          String?
+  isLikelyProxy   Boolean       @default(false)
+  proxyProvider   String?
+  emailTracking   EmailTracking @relation(fields: [emailTrackingId], references: [id], onDelete: Cascade)
+
+  @@index([emailTrackingId, openedAt])
+}
+
+model EmailLinkTracking {
+  id              String            @id @default(cuid())
+  emailTrackingId String
+  emailLogId      String
+  linkToken       String            @unique
+  originalUrl     String
+  linkText        String?
+  clickCount      Int               @default(0)
+  firstClickedAt  DateTime?
+  lastClickedAt   DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  clickEvents     EmailClickEvent[]
+  emailTracking   EmailTracking     @relation(fields: [emailTrackingId], references: [id], onDelete: Cascade)
+
+  @@index([emailTrackingId])
+  @@index([emailLogId])
+}
+
+model EmailClickEvent {
+  id              String            @id @default(cuid())
+  linkTrackingId  String
+  eventId         String            @unique @default(cuid())
+  clickedAt       DateTime          @default(now())
+  userAgent       String?
+  ipHash          String?
+  referrer        String?
+  isLikelyScanner Boolean           @default(false)
+  linkTracking    EmailLinkTracking @relation(fields: [linkTrackingId], references: [id], onDelete: Cascade)
+
+  @@index([linkTrackingId, clickedAt])
 }
 
 model SavedFilter {

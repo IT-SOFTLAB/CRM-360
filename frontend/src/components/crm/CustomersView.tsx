@@ -18,6 +18,7 @@ import DeleteConfirmModal from './DeleteConfirmModal';
 import CustomDropdown from './CustomDropdown';
 import WhatsAppSendModal from './WhatsAppSendModal';
 import { formatCurrency } from '../../utils/currency';
+import EmailActivityTimeline from './EmailActivityTimeline';
 
 const CustomerView = () => {
     const { customers, user, setCustomers, addToast, settingsUsers = [], loadCRMData } = useCRM();
@@ -448,6 +449,12 @@ const [waCustomer, setWaCustomer] = useState<any | null>(null);
 
                                     </div>
                                 </div>
+                                <EmailActivityTimeline
+                                          customerId={selectedCustomer.id}
+                                          opportunityId={selectedCustomer.opportunityId}
+                                          email={selectedCustomer.email}
+                                          title="Customer Email Activity Timeline"
+                                        />
                             </div>
                         )
                     }
