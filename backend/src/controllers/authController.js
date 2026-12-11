@@ -118,7 +118,9 @@ exports.login = async (req, res) => {
           email: superAdmin.email,
           role: "SUPER_ADMIN",
           organizationId: superAdmin.organizationId,
-          status: superAdmin.status
+          status: superAdmin.status,
+          phone: superAdmin.phone || null,
+          whatsappDailyReminder: superAdmin.whatsappDailyReminder ?? true
         },
         accessToken,
         token: accessToken,
@@ -684,7 +686,9 @@ exports.inviteUser = async (req, res) => {
       role,
       salesTeamId,
       password,
-      adminId
+      adminId,
+      phone,
+      whatsappDailyReminder
     } = req.body;
 
     const inviter = req.user;
@@ -797,7 +801,9 @@ if (!validation.isValid) {
         status: "Active",
         invitationToken: null,
         invitationExpires: null,
-        adminId: assignedAdminId
+        adminId: assignedAdminId,
+        phone: phone ? String(phone).trim() : null,
+        whatsappDailyReminder: whatsappDailyReminder !== undefined ? Boolean(whatsappDailyReminder) : true
       }
     });
 
@@ -809,7 +815,9 @@ if (!validation.isValid) {
         name: newUser.name,
         email: newUser.email,
         role: newUser.role,
-        organizationId: newUser.organizationId
+        organizationId: newUser.organizationId,
+        phone: newUser.phone,
+        whatsappDailyReminder: newUser.whatsappDailyReminder
       },
       license: {
         licenseCount: license.licenseCount,

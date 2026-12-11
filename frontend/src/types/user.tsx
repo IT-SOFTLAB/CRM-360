@@ -5,6 +5,7 @@ export interface User {
   role: string;
   company: string;
   phone?: string;
+  whatsappDailyReminder?: boolean;
 }
 
 export interface AuthForm {

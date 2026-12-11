@@ -8,52 +8,56 @@ datasource db {
 }
 
 model User {
-  id                  String         @id @default(cuid())
-  name                String
-  email               String         @unique
-  password            String
-  role                String         @default("User")
-  createdAt           DateTime       @default(now())
-  category            String?
-  department          String?
-  invitationExpires   DateTime?
-  invitationToken     String?        @unique
-  isLocked            Boolean        @default(false)
-  salesTeamId         String?
-  status              String         @default("Active")
-  adminId             String?
-  outlookAccessToken  String?
-  outlookEmail        String?
-  outlookRefreshToken String?
-  resetOtp            String?
-  resetOtpExpiry      DateTime?
-  organizationId      String         @default("orgA")
-  customers           Customer[]
-  leads               Lead[]
-  notifications       Notification[]
-  opportunities       Opportunity[]
-  refreshTokens       RefreshToken[]
-  ledTeams            SalesTeam[]    @relation("TeamLeader")
-  savedFilters        SavedFilter[]
-  admin               User?          @relation("UserToUser", fields: [adminId], references: [id])
-  subordinates        User[]         @relation("UserToUser")
-  salesTeam           SalesTeam?     @relation("TeamMembers", fields: [salesTeamId], references: [id])
+  id                    String         @id @default(cuid())
+  name                  String
+  email                 String         @unique
+  password              String
+  role                  String         @default("User")
+  createdAt             DateTime       @default(now())
+  category              String?
+  department            String?
+  invitationExpires     DateTime?
+  invitationToken       String?        @unique
+  isLocked              Boolean        @default(false)
+  salesTeamId           String?
+  status                String         @default("Active")
+  adminId               String?
+  outlookAccessToken    String?
+  outlookEmail          String?
+  outlookRefreshToken   String?
+  resetOtp              String?
+  resetOtpExpiry        DateTime?
+  organizationId        String         @default("orgA")
+  phone                 String?
+  whatsappDailyReminder Boolean        @default(true)
+  customers             Customer[]
+  leads                 Lead[]
+  notifications         Notification[]
+  opportunities         Opportunity[]
+  refreshTokens         RefreshToken[]
+  ledTeams              SalesTeam[]    @relation("TeamLeader")
+  savedFilters          SavedFilter[]
+  admin                 User?          @relation("UserToUser", fields: [adminId], references: [id])
+  subordinates          User[]         @relation("UserToUser")
+  salesTeam             SalesTeam?     @relation("TeamMembers", fields: [salesTeamId], references: [id])
 
   @@index([organizationId])
 }
 
 model SuperAdmin {
-  id             String   @id @default(cuid())
-  organizationId String
-  name           String
-  email          String   @unique
-  password       String
-  startDate      DateTime
-  endDate        DateTime
-  status         String   @default("Active")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  License_count  Int
+  id                    String   @id @default(cuid())
+  organizationId        String
+  name                  String
+  email                 String   @unique
+  password              String
+  startDate             DateTime
+  endDate               DateTime
+  status                String   @default("Active")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  License_count         Int
+  phone                 String?
+  whatsappDailyReminder Boolean  @default(true)
 
   @@index([organizationId])
 }

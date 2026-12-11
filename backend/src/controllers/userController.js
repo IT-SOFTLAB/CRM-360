@@ -44,7 +44,7 @@ exports.getAllUsers = async (req, res) => {
 exports.updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, role, status, isLocked, department, category, salesTeamId, adminId } = req.body;
+    const { name, email, role, status, isLocked, department, category, salesTeamId, adminId,phone, whatsappDailyReminder } = req.body;
     
     const existing = await prisma.user.findFirst({ where: { id, organizationId: req.organizationId } });
     if (!existing) {
@@ -92,7 +92,8 @@ exports.updateUser = async (req, res) => {
     if (category !== undefined) dataToUpdate.category = category;
     if (salesTeamId !== undefined) dataToUpdate.salesTeamId = salesTeamId || null;
     if (adminId !== undefined) dataToUpdate.adminId = adminId || null;
-
+if (phone !== undefined) dataToUpdate.phone = phone ? String(phone).trim() : null;
+if (whatsappDailyReminder !== undefined) dataToUpdate.whatsappDailyReminder = Boolean(whatsappDailyReminder);
    await prisma.user.updateMany({
   where: {
     id,
@@ -200,6 +201,68 @@ await prisma.user.deleteMany({
     res.json({ message: 'User deleted successfully' });
   } catch (err) {
     console.error('Delete user error:', err);
+    res.status(500).json({ message: err.message });
+  }
+};
+// Get logged-in user's own WhatsApp reminder settings (works for User, Admin, SuperAdmin)
+exports.getMyWhatsAppSettings = async (req, res) => {
+  try {
+    const isSuperAdmin = String(req.user?.role || '').toUpperCase().replace(/[\s_]+/g, '_') === 'SUPER_ADMIN';
+
+    const record = isSuperAdmin
+      ? await prisma.superAdmin.findUnique({
+          where: { id: req.user.id },
+          select: { id: true, name: true, email: true, phone: true, whatsappDailyReminder: true },
+        })
+      : await prisma.user.findUnique({
+          where: { id: req.user.id },
+          select: { id: true, name: true, email: true, phone: true, whatsappDailyReminder: true },
+        });
+
+    if (!record) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({ success: true, settings: record });
+  } catch (err) {
+    console.error('Get my WhatsApp settings error:', err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// Update logged-in user's own WhatsApp number & daily reminder toggle
+exports.updateMyWhatsAppSettings = async (req, res) => {
+  try {
+    const { phone, whatsappDailyReminder } = req.body;
+    const isSuperAdmin = String(req.user?.role || '').toUpperCase().replace(/[\s_]+/g, '_') === 'SUPER_ADMIN';
+
+    const data = {};
+    if (phone !== undefined) {
+      data.phone = phone && String(phone).trim() ? String(phone).trim() : null;
+    }
+    if (whatsappDailyReminder !== undefined) {
+      data.whatsappDailyReminder = Boolean(whatsappDailyReminder);
+    }
+
+    const updated = isSuperAdmin
+      ? await prisma.superAdmin.update({
+          where: { id: req.user.id },
+          data,
+          select: { id: true, name: true, email: true, phone: true, whatsappDailyReminder: true },
+        })
+      : await prisma.user.update({
+          where: { id: req.user.id },
+          data,
+          select: { id: true, name: true, email: true, phone: true, whatsappDailyReminder: true },
+        });
+
+    res.json({
+      success: true,
+      message: 'WhatsApp reminder settings updated successfully',
+      settings: updated,
+    });
+  } catch (err) {
+    console.error('Update my WhatsApp settings error:', err);
     res.status(500).json({ message: err.message });
   }
 };

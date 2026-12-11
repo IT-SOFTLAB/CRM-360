@@ -17,5 +17,5 @@ router.get("/templates", whatsappController.getWhatsAppTemplates);
 router.post("/send", whatsappController.sendMessage);
 router.post("/send-quotation/:id", whatsappController.sendQuotationOnWhatsApp);
 router.get("/logs", whatsappController.getWhatsAppLogs);
-
+router.post("/send-daily-reminders", whatsappController.triggerDailyReminders);
 module.exports = router;

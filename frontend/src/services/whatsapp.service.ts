@@ -88,4 +88,24 @@ export const whatsappService = {
     const res = await api.get("/whatsapp/logs", { params });
     return res.data;
   },
+    getMyReminderSettings: async () => {
+    const res = await api.get("/users/me/whatsapp-settings");
+    return res.data;
+  },
+
+  updateMyReminderSettings: async (payload: {
+    phone?: string;
+    whatsappDailyReminder?: boolean;
+  }) => {
+    const res = await api.put("/users/me/whatsapp-settings", payload);
+    return res.data;
+  },
+
+  triggerDailyReminders: async (payload?: {
+    scope?: "self" | "all";
+    force?: boolean;
+  }) => {
+    const res = await api.post("/whatsapp/send-daily-reminders", payload || { scope: "self", force: true });
+    return res.data;
+  },
 };

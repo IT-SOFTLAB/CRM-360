@@ -11,6 +11,7 @@ import ThemeToggle from '@/components/crm/ThemeToggle';
 import { outlookIntegrationService } from '@/services/outlookIntegration.service';
 import { productService } from '@/services/product.service';
 import { validatePassword, extractPasswordErrorMessage } from '@/utils/passwordValidator';
+import { whatsappService } from '@/services/whatsapp.service';
 interface SettingsViewProps {
   companyBranding: any;
   setCompanyBranding: (branding: any) => void;
@@ -24,7 +25,7 @@ interface SettingsViewProps {
   onAddLeadSource?: (name: string) => Promise<void> | void;
   onDeleteLeadSource?: (name: string) => Promise<void> | void;
   onDeleteUser: (id: string) => void;
-  onUpdateUser?: (id: string, name: string, email: string, role: string, status: string, adminId?: string) => Promise<void>;
+  onUpdateUser?: (id: string, name: string, email: string, role: string, status: string, adminId?: string, phone?: string) => Promise<void>;
   addToast: (type: 'success' | 'error' | 'info', msg: string) => void;
   onRefreshUsersList?: () => void;
   onLogout?: () => Promise<void> | void;
@@ -115,9 +116,10 @@ const [deleteProductLoading, setDeleteProductLoading] = useState(false);
 
 
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteForm, setInviteForm] = useState({
+    const [inviteForm, setInviteForm] = useState({
     name: '',
     email: '',
+    phone: '',
     role: 'USER',
     password: '',
     adminId: ''
@@ -126,10 +128,11 @@ const [deleteProductLoading, setDeleteProductLoading] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [editError, setEditError] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
-  const [editForm, setEditForm] = useState({
+   const [editForm, setEditForm] = useState({
     id: '',
     name: '',
     email: '',
+    phone: '',
     role: 'USER',
     status: 'Active',
     adminId: ''
@@ -166,7 +169,7 @@ const [userToDelete, setUserToDelete] = useState<{
     }
     setEditLoading(true);
     try {
-      await onUpdateUser(editForm.id, editForm.name, editForm.email, editForm.role, editForm.status, editForm.adminId);
+     await onUpdateUser(editForm.id, editForm.name, editForm.email, editForm.role, editForm.status, editForm.adminId, editForm.phone);
       setShowEditModal(false);
       if (onRefreshUsersList) onRefreshUsersList();
     } catch (err: any) {
@@ -244,6 +247,7 @@ const [userToDelete, setUserToDelete] = useState<{
       setInviteForm({
         name: '',
         email: '',
+        phone: '',
         role: 'USER',
         password: '',
         adminId: ''
@@ -271,7 +275,54 @@ const [outlookLoading, setOutlookLoading] = useState(false);
 const [outlookSaving, setOutlookSaving] = useState(false);
 const [outlookConfigured, setOutlookConfigured] = useState(false);
 const [hasClientSecret, setHasClientSecret] = useState(false);
+  const [waReminderPhone, setWaReminderPhone] = useState(user?.phone || '');
+  const [waReminderEnabled, setWaReminderEnabled] = useState<boolean>(user?.whatsappDailyReminder ?? true);
+  const [waReminderSaving, setWaReminderSaving] = useState(false);
+  const [waReminderTesting, setWaReminderTesting] = useState(false);
 
+  useEffect(() => {
+    const loadMyWaSettings = async () => {
+      try {
+        const res = await whatsappService.getMyReminderSettings();
+        if (res?.settings) {
+          setWaReminderPhone(res.settings.phone || '');
+          setWaReminderEnabled(res.settings.whatsappDailyReminder ?? true);
+        }
+      } catch {
+        // Ignore silently if unavailable
+      }
+    };
+    loadMyWaSettings();
+  }, []);
+
+  const handleSaveMyWaSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setWaReminderSaving(true);
+      await whatsappService.updateMyReminderSettings({
+        phone: waReminderPhone.trim(),
+        whatsappDailyReminder: waReminderEnabled,
+      });
+      addToast('success', 'WhatsApp daily reminder settings saved');
+      if (onRefreshUsersList) onRefreshUsersList();
+    } catch (err: any) {
+      addToast('error', err?.response?.data?.message || 'Failed to save WhatsApp settings');
+    } finally {
+      setWaReminderSaving(false);
+    }
+  };
+
+  const handleSendTestReminder = async (scope: 'self' | 'all' = 'self') => {
+    try {
+      setWaReminderTesting(true);
+      const res = await whatsappService.triggerDailyReminders({ scope, force: true });
+      addToast('success', res?.message || 'Daily reminder triggered');
+    } catch (err: any) {
+      addToast('error', err?.response?.data?.message || 'Failed to send daily reminder');
+    } finally {
+      setWaReminderTesting(false);
+    }
+  };
 const loadOutlookIntegration = async () => {
   if (userRole !== 'SUPER_ADMIN') return;
 
@@ -988,6 +1039,7 @@ if (
                     <tr className="border-b border-slate-700 text-[10px] text-slate-400 font-bold uppercase">
                       <th className="py-2 text-gray-600">User Name</th>
                       <th className="py-2 text-gray-600">Email</th>
+                      <th className="py-2 text-gray-600">WhatsApp</th>
                       <th className="py-2 text-gray-600">Role Scope</th>
                       <th className="py-2 text-gray-600">Assigned Admin</th>
                       <th className="py-2 text-gray-600">Status</th>
@@ -999,6 +1051,7 @@ if (
                       <tr key={usr.id} className="text-txt-primary">
                         <td className="py-2.5 font-bold">{usr.name}</td>
                         <td className="py-2.5 text-txt-secondary">{usr.email}</td>
+                        <td className="py-2.5 text-txt-secondary">{usr.phone || <span className="text-slate-400 italic">Not set</span>}</td>
                         <td className="py-2.5 font-semibold text-blue-600 dark:text-blue-400">{usr.role}</td>
                         <td className="py-2.5 font-semibold text-slate-700 dark:text-slate-300">
                           {usr.admin?.name || <span className="text-slate-400 italic">None</span>}
@@ -1085,6 +1138,7 @@ if (
                                     id: usr.id,
                                     name: usr.name,
                                     email: usr.email,
+                                    phone: usr.phone || '',
                                     role: usr.role,
                                     status: usr.status || 'Active',
                                     adminId: usr.adminId || ''
@@ -1157,6 +1211,77 @@ if (
             </div>
           </>
         )}
+
+        {/* WhatsApp Daily Activity Reminder (9:00 AM IST) */}
+        <div className="bg-white-300 border border-slate-700/60 rounded-2xl p-5 space-y-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-700">
+                WhatsApp Daily Activity Reminder (9:00 AM IST)
+              </h4>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Receive one daily WhatsApp summary at 9:00 AM IST listing all your CRM Calendar calls & meetings for the day.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveMyWaSettings} className="space-y-3">
+            <div>
+              <label className="block text-txt-secondary font-semibold mb-1">
+                Your WhatsApp Number (with Country Code)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. 919876543210"
+                className="w-full border border-border-crm bg-bg-main rounded-xl px-3 py-2 text-txt-primary focus:outline-none focus:border-blue-500"
+                value={waReminderPhone}
+                onChange={(e) => setWaReminderPhone(e.target.value)}
+              />
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer text-txt-primary font-semibold">
+              <input
+                type="checkbox"
+                checked={waReminderEnabled}
+                onChange={(e) => setWaReminderEnabled(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600"
+              />
+              <span>Enable 9:00 AM daily schedule reminder on WhatsApp</span>
+            </label>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="submit"
+                disabled={waReminderSaving}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl py-2 px-3 font-semibold shadow cursor-pointer transition flex items-center justify-center gap-2"
+              >
+                {waReminderSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                {waReminderSaving ? 'Saving...' : 'Save WhatsApp Number'}
+              </button>
+
+              <button
+                type="button"
+                disabled={waReminderTesting}
+                onClick={() => handleSendTestReminder('self')}
+                className="border border-emerald-500 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 rounded-xl py-2 px-3 font-semibold cursor-pointer transition flex items-center justify-center gap-1.5"
+              >
+                {waReminderTesting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Send My Schedule Now
+              </button>
+
+              {(userRole === 'SUPER_ADMIN' || userRole === 'ADMIN') && (
+                <button
+                  type="button"
+                  disabled={waReminderTesting}
+                  onClick={() => handleSendTestReminder('all')}
+                  className="border border-blue-500 text-blue-700 hover:bg-blue-50 disabled:opacity-50 rounded-xl py-2 px-3 font-semibold cursor-pointer transition"
+                >
+                  Send All Users Now
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
 
         {/* Change Password */}
         <div className="bg-white-300 border border-slate-700/60 rounded-2xl p-5 space-y-4">
@@ -1269,6 +1394,17 @@ if (
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-txt-secondary mb-1">WhatsApp Number (Optional)</label>
+                <input
+                  type="text"
+                  className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                  placeholder="e.g. 919876543210"
+                  value={inviteForm.phone}
+                  onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })}
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-txt-secondary mb-1">Create Password</label>
                 <div className="relative">
                   <input
@@ -1377,6 +1513,17 @@ if (
                   placeholder="e.g. rahul@company.com"
                   value={editForm.email}
                   onChange={e => setEditForm({ ...editForm, email: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-txt-secondary mb-1">WhatsApp Number</label>
+                <input
+                  type="text"
+                  className="w-full border border-border-crm rounded-xl px-4 py-2 text-sm text-txt-primary bg-bg-main focus:outline-none focus:border-blue-500"
+                  placeholder="e.g. 919876543210"
+                  value={editForm.phone}
+                  onChange={e => setEditForm({ ...editForm, phone: e.target.value })}
                 />
               </div>
 

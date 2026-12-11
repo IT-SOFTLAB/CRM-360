@@ -36,7 +36,7 @@ export interface SettingsContextType {
   handleDeleteLeadSource: (sourceName: string) => Promise<void>;
   handleBrandingSave: (e: React.FormEvent) => Promise<void>;
   handleDeleteUser: (userId: string) => Promise<void>;
-  handleUpdateUser: (userId: string, name: string, email: string, role: string, status: string, adminId?: string) => Promise<void>;
+  handleUpdateUser: (userId: string, name: string, email: string, role: string, status: string, adminId?: string, phone?: string) => Promise<void>;
 }
 
 export const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -155,25 +155,25 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const handleUpdateUser = async (userId: string, name: string, email: string, role: string, status: string, adminId?: string) => {
-    const user = authCtx?.user;
-    const currentRole = (user?.role || '').toUpperCase().replace(/[\s_]+/g, '_');
-    if (currentRole !== 'SUPER_ADMIN') {
-      if (toastCtx) toastCtx.addToast('error', 'Only Super Admin can update users');
-      return;
-    }
-    const res = await settingsService.updateUser(userId, { name, email, role, status, adminId });
-    const chosenAdmin = settingsUsers.find(u => u.id === adminId);
-    const adminObj = chosenAdmin ? { id: chosenAdmin.id, name: chosenAdmin.name } : null;
+  const handleUpdateUser = async (userId: string, name: string, email: string, role: string, status: string, adminId?: string, phone?: string) => {
+  const user = authCtx?.user;
+  const currentRole = (user?.role || '').toUpperCase().replace(/[\s_]+/g, '_');
+  if (currentRole !== 'SUPER_ADMIN') {
+    if (toastCtx) toastCtx.addToast('error', 'Only Super Admin can update users');
+    return;
+  }
+  const payload: any = { name, email, role, status, adminId };
+  if (phone !== undefined) payload.phone = phone;
+  const res = await settingsService.updateUser(userId, payload);
+  const chosenAdmin = settingsUsers.find(u => u.id === adminId);
+  const adminObj = chosenAdmin ? { id: chosenAdmin.id, name: chosenAdmin.name } : null;
 
-    if (res) {
-      setSettingsUsers(prev => prev.map(u => u.id === userId ? { ...u, ...res } : u));
-      // if (toastCtx) toastCtx.addToast('success', 'User account updated successfully');
-    } else {
-      setSettingsUsers(prev => prev.map(u => u.id === userId ? { ...u, name, email, role, status, adminId, admin: adminObj } : u));
-      // if (toastCtx) toastCtx.addToast('success', 'User account updated locally ');
-    }
-  };
+  if (res) {
+    setSettingsUsers(prev => prev.map(u => u.id === userId ? { ...u, ...res } : u));
+  } else {
+    setSettingsUsers(prev => prev.map(u => u.id === userId ? { ...u, ...payload, admin: adminObj } : u));
+  }
+};
 
   return (
     <SettingsContext.Provider value={{

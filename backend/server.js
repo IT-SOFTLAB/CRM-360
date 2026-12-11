@@ -47,7 +47,7 @@ const whatsappWebhookRoutes = require("./src/routes/whatsappWebhookRoutes.js");
 const emailTrackingRoutes = require("./src/routes/emailTrackingRoutes.js");
 const { getCategories, saveCategories } = require("./src/config/categoryStore");
 const { getLeadSources, saveLeadSources } = require("./src/config/leadSourceStore");
-
+const { startDailyWhatsAppReminderJob } = require("./src/jobs/dailyWhatsAppReminderJob");
 
 if (isProduction) {
   app.set("trust proxy", 1);
@@ -707,10 +707,9 @@ app.get('/api/reports/analytics', async (req, res) => {
 
 const startServer = async () => {
   await connectRedis();
-
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+    startDailyWhatsAppReminderJob();
   });
 };
-
 startServer();

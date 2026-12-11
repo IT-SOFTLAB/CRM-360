@@ -220,7 +220,7 @@ sendDraft: (
   handleDeleteLeadSource: (sourceName: string) => Promise<void>;
   handleBrandingSave: (e: React.FormEvent) => Promise<void>;
   handleDeleteUser: (id: string) => Promise<void>;
-  handleUpdateUser: (userId: string, name: string, email: string, role: string, status: string, adminId?: string) => Promise<void>;
+  handleUpdateUser: (userId: string, name: string, email: string, role: string, status: string, adminId?: string, phone?: string) => Promise<void>;
   applyFilters: (data: any[], type: 'leads' | 'opportunities' | 'emails') => any[];
   handleSaveCustomFilter: () => void;
   clearAllFilters: () => void;

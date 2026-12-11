@@ -46,7 +46,7 @@ const authenticateJWT = async (req, res, next) => {
     // 5. First check normal User table
    let user = await prisma.user.findUnique({ where: { id: decoded.userId } });
 if (!user) {
-  const superAdmin = await prisma.superAdmin.findUnique({ where: { id: decoded.userId } });
+   const superAdmin = await prisma.superAdmin.findUnique({ where: { id: decoded.userId } });
   if (superAdmin && superAdmin.status !== 'Inactive') {
     user = {
       id: superAdmin.id,
@@ -54,7 +54,9 @@ if (!user) {
       email: superAdmin.email,
       role: 'SUPER_ADMIN',
       organizationId: superAdmin.organizationId,
-      status: superAdmin.status
+      status: superAdmin.status,
+      phone: superAdmin.phone || null,
+      whatsappDailyReminder: superAdmin.whatsappDailyReminder ?? true
     };
   }
 }

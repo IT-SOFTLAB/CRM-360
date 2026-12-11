@@ -15,7 +15,7 @@ const {
   sendQuotationTemplateWithMedia,
   listApprovedTemplates,
 } = require("../services/whatsappService");
-
+const { sendDailyActivityReminders } = require("../services/whatsappReminderService");
 // ==================================================
 // 1. SETTINGS: GET / SAVE / DELETE INTEGRATION
 // ==================================================
@@ -619,5 +619,67 @@ exports.handleWebhook = async (req, res) => {
   } catch (err) {
     console.error("WhatsApp Webhook Error:", err);
     return res.sendStatus(200); // Always return 200 to prevent Meta retry storms
+  }
+};
+// ==================================================
+// 6. DAILY CRM ACTIVITY REMINDERS (MANUAL + CRON)
+// ==================================================
+
+// Authenticated CRM users can trigger their own today's reminder (SuperAdmin/Admin can pass scope="all")
+exports.triggerDailyReminders = async (req, res) => {
+  try {
+    const role = String(req.user?.role || "").toUpperCase().replace(/[\s_]+/g, "_");
+    const scope = req.body?.scope === "all" && (role === "SUPER_ADMIN" || role === "ADMIN")
+      ? "all"
+      : "self";
+
+    const result = await sendDailyActivityReminders({
+      organizationId: req.organizationId,
+      onlyUserId: scope === "self" ? req.user.id : null,
+      force: Boolean(req.body?.force ?? true),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Processed ${result.totalUsersChecked} user(s): ${result.sentCount} sent, ${result.skippedCount} skipped, ${result.failedCount} failed.`,
+      result,
+    });
+  } catch (err) {
+    console.error("Trigger Daily Reminders Error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Failed to send daily WhatsApp reminders",
+    });
+  }
+};
+
+// Public Render Cron endpoint protected by x-cron-secret header
+exports.runDailyRemindersCron = async (req, res) => {
+  try {
+    const expectedSecret = process.env.CRON_SECRET;
+    const providedSecret = req.headers["x-cron-secret"] || req.query.secret;
+
+    if (!expectedSecret || providedSecret !== expectedSecret) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized cron trigger",
+      });
+    }
+
+    const result = await sendDailyActivityReminders({
+      organizationId: req.body?.organizationId || req.query?.organizationId || null,
+      force: Boolean(req.body?.force || false),
+    });
+
+    return res.status(200).json({
+      success: true,
+      result,
+    });
+  } catch (err) {
+    console.error("Cron Daily Reminders Error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
   }
 };
